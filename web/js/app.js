@@ -23,9 +23,9 @@ const $ = (selector) => document.querySelector(selector)
 const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', arrow: '→', download: '↓', up: '⌃', down: '⌄' }[name] || '')
 
 $('#app').innerHTML = `
-  <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><span class="data-actions" id="dataActions" hidden><button class="button-secondary" id="exportButton" title="Descargar una copia (.gtree)">Exportar</button><label class="button-secondary" id="importLabel" title="Reemplazar los datos con un .gtree o familia.json">Importar<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></span><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
-  <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span>Estás viendo un <b>árbol de ejemplo</b>. Bórralo para empezar el tuyo.</span><button class="button-primary" id="demoClear" type="button">Borrar ejemplo y empezar</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
-  <aside class="detail-panel" id="detailPanel"></aside><div class="load-error" id="loadError"></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><button class="icon-button" id="searchButton" type="button" title="Buscar persona (/)" aria-label="Buscar persona"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><span class="data-actions" id="dataActions" hidden><button class="button-secondary" id="exportButton" title="Descargar una copia (.gtree)">Exportar</button><label class="button-secondary" id="importLabel" title="Reemplazar los datos con un .gtree o familia.json">Importar<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></span><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
+  <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span class="demo-tag">EJEMPLO</span><span class="demo-text">Este es un árbol de muestra. Bórralo para empezar el tuyo.</span><button class="demo-clear" id="demoClear" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Empezar desde cero</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
+  <aside class="detail-panel" id="detailPanel"></aside><div class="search-panel" id="searchPanel" hidden><input id="searchInput" type="search" placeholder="Buscar persona o lugar…" autocomplete="off" aria-label="Buscar persona"><ul id="searchResults"></ul></div><div class="person-menu" id="personMenu" hidden><button type="button" data-action="open">Ver ficha</button><button type="button" data-action="edit">Editar datos</button><button type="button" data-action="delete" class="danger">Borrar persona</button></div><div class="load-error" id="loadError"></div>
   <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
 
@@ -493,6 +493,7 @@ async function saveParent(event) {
 }
 
 $('#nodes').addEventListener('click', (event) => {
+  if (suppressClick) { event.preventDefault(); event.stopPropagation(); return }
   const toggle = event.target.closest('.sibling-toggle')
   if (toggle) { event.stopPropagation(); toggleSiblings(toggle.dataset.siblingsId); return }
   const siblingButton = event.target.closest('.add-sibling')
@@ -594,6 +595,121 @@ $('#viewport').addEventListener('pointermove', (event) => {
   if (!touchPointers.size) state.dragging = false
   $('#viewport').classList.remove('is-dragging')
 }))
+
+const normalize = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+function revealPerson(id) {
+  const root = rootPerson()
+  const parentOf = new Map()
+  const queue = root ? [root.id] : []
+  const seen = new Set(queue)
+  while (queue.length) {
+    const current = queue.shift()
+    for (const parentId of familyParents(current)) {
+      if (seen.has(parentId)) continue
+      seen.add(parentId)
+      parentOf.set(parentId, current)
+      queue.push(parentId)
+    }
+  }
+  const open = (target) => { for (let node = parentOf.get(target); node; node = parentOf.get(node)) state.expanded.add(node) }
+  if (seen.has(id)) open(id)
+  else {
+    const anchor = siblingsOf(id).find((siblingId) => seen.has(siblingId))
+    if (anchor) { open(anchor); state.siblingsOpen.add(anchor) }
+  }
+}
+function openSearch() {
+  $('#searchPanel').hidden = false
+  $('#searchInput').value = ''
+  renderSearch()
+  $('#searchInput').focus()
+}
+function closeSearch() { $('#searchPanel').hidden = true }
+function renderSearch() {
+  const terms = normalize($('#searchInput').value).split(/\s+/).filter(Boolean)
+  const found = state.people
+    .filter((person) => { const haystack = normalize(`${fullName(person)} ${person.lugarNacimiento || ''}`); return terms.every((term) => haystack.includes(term)) })
+    .slice(0, 30)
+  $('#searchResults').innerHTML = found.length
+    ? found.map((person) => `<li><button type="button" data-id="${person.id}">${avatar(person)}<span><b>${escapeHtml(fullName(person))}</b><small>${escapeHtml([person.rol, ageLabel(person), person.lugarNacimiento].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')
+    : '<li class="search-empty">Sin resultados</li>'
+}
+function goToPerson(id) {
+  closeSearch()
+  revealPerson(id)
+  state.selectedId = id
+  render()
+  focusPerson(id, Math.round($('#viewport').clientHeight / 2 - 40))
+}
+$('#searchButton').addEventListener('click', () => ($('#searchPanel').hidden ? openSearch() : closeSearch()))
+$('#searchInput').addEventListener('input', renderSearch)
+$('#searchInput').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeSearch()
+  if (event.key === 'Enter') { const first = $('#searchResults button'); if (first) goToPerson(first.dataset.id) }
+})
+$('#searchResults').addEventListener('click', (event) => { const button = event.target.closest('button'); if (button) goToPerson(button.dataset.id) })
+document.addEventListener('pointerdown', (event) => {
+  if (!$('#searchPanel').hidden && !event.target.closest('#searchPanel, #searchButton')) closeSearch()
+  if (!$('#personMenu').hidden && !event.target.closest('#personMenu')) closeMenu()
+})
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMenu()
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)
+  if (!typing && (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'))) { event.preventDefault(); openSearch() }
+})
+
+let menuPersonId = null
+let suppressClick = false
+function closeMenu() { $('#personMenu').hidden = true; menuPersonId = null }
+function openMenu(personId, x, y) {
+  menuPersonId = personId
+  const menu = $('#personMenu')
+  menu.hidden = false
+  menu.style.left = `${Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8))}px`
+  menu.style.top = `${Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8))}px`
+}
+async function deletePerson(person) {
+  if (!confirm(`¿Borrar a ${fullName(person)}? Se eliminarán también sus documentos y no se puede deshacer.`)) return
+  try {
+    await store.deletePerson(person.id)
+    if (state.selectedId === person.id) state.selectedId = null
+    state.lastSignature = ''
+    await loadFamily()
+  } catch (error) { alert(error.message) }
+}
+$('#personMenu').addEventListener('click', (event) => {
+  const action = event.target.closest('button')?.dataset.action
+  const person = getPerson(menuPersonId)
+  closeMenu()
+  if (!person || !action) return
+  if (action === 'open') selectPerson(person.id)
+  else if (action === 'edit') openEditForm(person)
+  else deletePerson(person)
+})
+$('#nodes').addEventListener('contextmenu', (event) => {
+  const card = event.target.closest('.person-card')
+  if (!card) return
+  event.preventDefault()
+  openMenu(card.dataset.id, event.clientX, event.clientY)
+})
+// Pulsación larga (táctil): abre el mismo menú que el clic derecho.
+let pressTimer = null
+let pressStart = null
+$('#nodes').addEventListener('pointerdown', (event) => {
+  const card = event.target.closest('.person-card')
+  if (!card || event.pointerType !== 'touch') return
+  pressStart = { x: event.clientX, y: event.clientY }
+  clearTimeout(pressTimer)
+  pressTimer = setTimeout(() => {
+    suppressClick = true
+    setTimeout(() => { suppressClick = false }, 800)
+    openMenu(card.dataset.id, pressStart.x, pressStart.y)
+  }, 550)
+})
+$('#nodes').addEventListener('pointermove', (event) => {
+  if (pressTimer && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > 10) { clearTimeout(pressTimer); pressTimer = null }
+})
+;['pointerup', 'pointercancel', 'pointerleave'].forEach((name) => $('#nodes').addEventListener(name, () => { clearTimeout(pressTimer); pressTimer = null }))
 
 $('#emptyStart').addEventListener('click', openRootForm)
 $('#demoClear').addEventListener('click', async () => {

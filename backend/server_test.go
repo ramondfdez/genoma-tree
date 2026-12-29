@@ -406,3 +406,31 @@ func TestStaticServesOnlyFrontendFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestDeletePerson(t *testing.T) {
+	_, h := newTestServer(t)
+	c := login(t, h, "eva")
+	call(t, h, "POST", "/api/familia?arbol=1", map[string]any{"childId": "1", "parent": map[string]any{"nombre": "P"}}, c)
+	if rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=1", nil, c); rec.Code != 400 {
+		t.Fatalf("no se puede borrar a quien tiene padres, fue %d", rec.Code)
+	}
+	if rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=nadie", nil, c); rec.Code != 404 {
+		t.Fatalf("persona inexistente: %d", rec.Code)
+	}
+	if rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=11", nil, login(t, h, "leo")); rec.Code != 403 {
+		t.Fatalf("un lector no puede borrar, fue %d", rec.Code)
+	}
+	call(t, h, "POST", "/api/familia?arbol=1", map[string]any{"siblingId": "1", "person": map[string]any{"nombre": "H"}}, c)
+	if rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=1h1", nil, c); rec.Code != 200 {
+		t.Fatalf("borrar un hermano con padres registrados: %d %s", rec.Code, rec.Body)
+	}
+	rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=11", nil, c)
+	var tree Tree
+	_ = json.Unmarshal(rec.Body.Bytes(), &tree)
+	if rec.Code != 200 || len(tree.Personas) != 1 || len(tree.Familias) != 1 || len(tree.Familias[0].Padres) != 0 {
+		t.Fatalf("borrado inesperado: %d %+v", rec.Code, tree)
+	}
+	if rec := call(t, h, "DELETE", "/api/familia?arbol=1&personId=1", nil, c); rec.Code != 200 {
+		t.Fatalf("borrar la última persona: %d %s", rec.Code, rec.Body)
+	}
+}

@@ -198,9 +198,6 @@
 
 .tree-select { max-width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, #d8d3c8); background: transparent; color: inherit; font: inherit; }
 
-.demo-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid #f0d9a8; border-radius: 10px; color: #6b5420; background: #fff8e6; font-size: 14px }
-.demo-banner[hidden] { display: none }
-.demo-banner .button-primary { flex: none; white-space: nowrap }
 
 /* Móvil / PWA instalada */
 html { -webkit-text-size-adjust: 100% }
@@ -212,7 +209,6 @@ body { overflow-x: hidden }
   .status { display: none }
   .top-actions .button-secondary { padding: 7px 12px; font-size: 13px }
   .tree-select { max-width: 150px }
-  .demo-banner { flex-direction: column; align-items: stretch; font-size: 13px }
   .tree-heading-title { flex-wrap: wrap; gap: 4px 10px }
   .detail-panel { width: 100vw; height: 100dvh; padding: 64px 20px calc(24px + env(safe-area-inset-bottom)); border-left: 0 }
   .parent-form { max-height: 92dvh; overflow-y: auto }
@@ -237,7 +233,44 @@ body { overflow-x: hidden }
   .tree-heading-info { display: none }
   .canvas-viewport { height: calc(100dvh - 48px - env(safe-area-inset-top)); min-height: 0 }
   .canvas-controls { bottom: calc(14px + env(safe-area-inset-bottom)) }
-  .demo-banner { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 8; margin: 0; box-shadow: 0 8px 24px rgba(39,61,55,.18) }
-  .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: calc(112px + env(safe-area-inset-bottom)) }
   .empty-state { padding: 0 24px }
+}
+
+/* Aviso de árbol de ejemplo */
+.demo-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; color: #e8efe9; background: var(--navy); box-shadow: 0 10px 28px rgba(38,60,74,.22) }
+.demo-banner[hidden] { display: none }
+.demo-tag { flex: none; padding: 3px 8px; border-radius: 6px; color: var(--navy); background: var(--mint); font: 500 10px 'DM Mono', monospace; letter-spacing: 1.2px }
+.demo-text { flex: 1; font-size: 14px; line-height: 1.35 }
+.demo-clear { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border: 0; border-radius: 9px; color: #fff; background: var(--coral); font-size: 13px; font-weight: 700; white-space: nowrap }
+.demo-clear:hover { background: #cc7a65 }
+
+.icon-button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); background: transparent }
+.icon-button:hover { background: #eef3ee }
+
+.search-panel { position: fixed; top: 60px; right: max(14px, 5.5vw); z-index: 12; width: min(380px, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 14px; background: var(--cream); box-shadow: 0 18px 50px rgba(32,54,43,.2) }
+.search-panel[hidden] { display: none }
+.search-panel input { width: 100%; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; outline: 0; color: var(--navy); background: transparent; font: inherit; font-size: 15px }
+.search-panel ul { max-height: min(50vh, 360px); margin: 0; padding: 6px; overflow-y: auto; list-style: none }
+.search-panel li button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; text-align: left; color: var(--navy); background: transparent }
+.search-panel li button:hover, .search-panel li button:focus-visible { background: #eef5ef; outline: 0 }
+.search-panel li .avatar { flex: none; width: 34px; height: 34px; border-radius: 9px }
+.search-panel li span { display: grid; min-width: 0 }
+.search-panel li b { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap }
+.search-panel li small { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap }
+.search-empty { padding: 14px; color: var(--muted); font-size: 13px; text-align: center }
+
+.person-menu { position: fixed; z-index: 20; min-width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); box-shadow: 0 14px 40px rgba(32,54,43,.22) }
+.person-menu[hidden] { display: none }
+.person-menu button { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 8px; text-align: left; color: var(--navy); background: transparent; font-size: 14px }
+.person-menu button:hover { background: #eef5ef }
+.person-menu .danger { color: #b5483a }
+.person-menu .danger:hover { background: #fbeceb }
+.person-card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none }
+
+@media (max-width: 720px) {
+  .demo-banner { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 8; flex-wrap: wrap; margin: 0; padding: 12px 12px 12px 14px }
+  .demo-text { flex: 1 1 calc(100% - 90px); font-size: 13px }
+  .demo-clear { flex: 1 1 100%; justify-content: center }
+  .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: calc(150px + env(safe-area-inset-bottom)) }
+  .search-panel { top: calc(54px + env(safe-area-inset-top)); right: 12px }
 }

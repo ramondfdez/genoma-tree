@@ -44,6 +44,9 @@
     async saveTree(method, payload) {
       await jsonOrThrow(await fetch(this.url('./api/familia'), { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }), 'No se pudieron guardar los datos')
     }
+    async deletePerson(personId) {
+      await jsonOrThrow(await fetch(this.url('./api/familia', { personId }), { method: 'DELETE' }), 'No se pudo borrar la persona')
+    }
     async addDocument(personId, tipo, file) {
       await jsonOrThrow(await fetch(this.url('./api/documentos', { personId, tipo, nombre: file.name }), { method: 'POST', body: file }), 'No se pudo completar la operación')
     }
@@ -169,6 +172,20 @@
       } else {
         throw new Error('Petición no válida')
       }
+      await idb.put('meta', 'tree', tree)
+    }
+    async deletePerson(personId) {
+      const tree = await this.tree()
+      const person = tree.personas.find((p) => p.id === personId)
+      if (!person) throw new Error('Persona no encontrada')
+      if (tree.familias.some((f) => f.padres.length && f.hijos.length === 1 && f.hijos[0] === personId)) throw new Error('Esta persona tiene padres registrados; elimina primero a sus padres')
+      for (const doc of person.documentos || []) await idb.del('docs', doc.archivo)
+      tree.personas = tree.personas.filter((p) => p.id !== personId)
+      for (const family of tree.familias) {
+        family.padres = family.padres.filter((id) => id !== personId)
+        family.hijos = family.hijos.filter((id) => id !== personId)
+      }
+      tree.familias = tree.familias.filter((f) => f.padres.length || f.hijos.length)
       await idb.put('meta', 'tree', tree)
     }
     async addDocument(personId, tipo, file) {

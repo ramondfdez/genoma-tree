@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -347,4 +348,55 @@ func (s *Server) addRoot(tid int64, input map[string]any) error {
 		person["rol"] = "yo"
 		return insertPerson(tx, tid, "1", person)
 	})
+}
+
+// deletePerson borra una persona y devuelve los archivos de sus documentos. Se rechaza si es el único hijo de unos padres registrados, para no dejar la rama de ancestros desconectada.
+func (s *Server) deletePerson(tid int64, id string) ([]string, error) {
+	var files []string
+	err := s.inTx(func(tx *sql.Tx) error {
+		if !personExists(tx, tid, id) {
+			return errNotFound
+		}
+		families, err := loadFamilies(tx, tid)
+		if err != nil {
+			return err
+		}
+		for _, f := range families {
+			if len(f.Padres) > 0 && len(f.Hijos) == 1 && f.Hijos[0] == id {
+				return errors.New("esta persona tiene padres registrados; elimina primero a sus padres")
+			}
+		}
+		for i := range families {
+			f := &families[i]
+			if !slices.Contains(f.Padres, id) && !slices.Contains(f.Hijos, id) {
+				continue
+			}
+			f.Padres = slices.DeleteFunc(f.Padres, func(x string) bool { return x == id })
+			f.Hijos = slices.DeleteFunc(f.Hijos, func(x string) bool { return x == id })
+			if len(f.Padres) == 0 && len(f.Hijos) == 0 {
+				_, err = tx.Exec(`DELETE FROM families WHERE tree_id = ? AND id = ?`, tid, f.ID)
+			} else {
+				err = saveFamily(tx, tid, f)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		rows, err := tx.Query(`SELECT archivo FROM documents WHERE tree_id = ? AND person_id = ?`, tid, id)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var archivo string
+			if err := rows.Scan(&archivo); err != nil {
+				rows.Close()
+				return err
+			}
+			files = append(files, archivo)
+		}
+		rows.Close()
+		_, err = tx.Exec(`DELETE FROM people WHERE tree_id = ? AND id = ?`, tid, id)
+		return err
+	})
+	return files, err
 }

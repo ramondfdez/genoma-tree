@@ -230,12 +230,16 @@ func (s *Server) sendTree(w http.ResponseWriter, tid int64, status int) {
 }
 
 func (s *Server) handleFamily(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost && r.Method != http.MethodPut {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodDelete {
 		writeError(w, http.StatusMethodNotAllowed, "Método no permitido")
 		return
 	}
 	actor, tid := s.treeAccess(w, r, levelEdit)
 	if actor == nil {
+		return
+	}
+	if r.Method == http.MethodDelete {
+		s.deletePersonRequest(w, r, actor, tid)
 		return
 	}
 	var req struct {
@@ -273,6 +277,29 @@ func (s *Server) handleFamily(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.audit(actor.Username, "arbol."+strings.ToLower(r.Method), fmt.Sprintf("%d: %s", tid, req.ChildID+req.SiblingID+req.PersonID), s.clientIP(r))
+	s.sendTree(w, tid, http.StatusOK)
+}
+
+func (s *Server) deletePersonRequest(w http.ResponseWriter, r *http.Request, actor *User, tid int64) {
+	id := r.URL.Query().Get("personId")
+	files, err := s.deletePerson(tid, id)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, errNotFound) {
+			status = http.StatusNotFound
+		} else if !isUserError(err) {
+			status = http.StatusInternalServerError
+			err = errors.New("no se pudo borrar")
+		}
+		writeError(w, status, capitalize(err.Error()))
+		return
+	}
+	for _, archivo := range files {
+		if target, ok := s.safeDocPath(tid, archivo); ok {
+			_ = os.Remove(target)
+		}
+	}
+	s.audit(actor.Username, "persona.eliminar", fmt.Sprintf("%d: %s", tid, id), s.clientIP(r))
 	s.sendTree(w, tid, http.StatusOK)
 }
 
