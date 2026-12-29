@@ -103,6 +103,10 @@ Para activarlo:
 
 El sitio no requiere compilación: Pages publica la carpeta [`web/`](web) tal cual (en modo local, con los datos de ejemplo).
 
+## App en el móvil (PWA)
+
+La web es instalable como app, sin servidor y sin Android Studio. En el móvil (Chrome/Android), abre la URL de GitHub Pages, menú ⋮ → **Instalar aplicación** (en iPhone: Safari → Compartir → **Añadir a pantalla de inicio**). Funciona sin conexión y guarda los datos en el propio dispositivo; usa **Exportar/Importar** (`.gtree`) para copias de seguridad y para pasar datos entre dispositivos. Requiere HTTPS (Pages lo da).
+
 ## Estructura
 
 ```text
@@ -113,6 +117,7 @@ El sitio no requiere compilación: Pages publica la carpeta [`web/`](web) tal cu
 │   ├── login.html
 │   ├── cuenta.html     # cuenta, 2FA, árboles, usuarios y auditoría
 │   ├── familia.json    # datos de ejemplo
+│   ├── manifest.webmanifest, sw.js, icons/   # PWA instalable
 │   ├── css/
 │   └── js/             # app.js, store.js (datos), gtree.js (zip), login.js, cuenta.js
 ├── data/               # datos del servidor (ignorado por Git)

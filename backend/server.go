@@ -26,7 +26,7 @@ var (
 	docExtensions = map[string]bool{".pdf": true, ".jpg": true, ".jpeg": true, ".png": true, ".webp": true, ".gif": true, ".tif": true, ".tiff": true, ".txt": true}
 	unsafeName    = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 	unsafeID      = regexp.MustCompile(`[^A-Za-z0-9_-]`)
-	staticTypes   = map[string]bool{".html": true, ".css": true, ".js": true, ".json": true, ".svg": true, ".png": true, ".ico": true, ".webp": true, ".woff2": true}
+	staticTypes   = map[string]bool{".html": true, ".css": true, ".js": true, ".json": true, ".svg": true, ".png": true, ".ico": true, ".webp": true, ".woff2": true, ".webmanifest": true}
 )
 
 type Server struct {
