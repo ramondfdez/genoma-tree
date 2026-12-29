@@ -1,91 +1,590 @@
-async function downloadTreePng() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportSvg = exportTree.querySelector('#connections'); const svgGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svgGroup.setAttribute('transform', `translate(${-minX} 0)`); while (exportSvg.firstChild) svgGroup.appendChild(exportSvg.firstChild); exportSvg.appendChild(svgGroup); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = `${margin - minX}px`; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${layout.width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportSvg.style.left = `${minX}px`; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `0 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportSvg = exportTree.querySelector('#connections'); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = `${margin - minX}px`; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${layout.width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportSvg.style.left = `${minX}px`; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `${minX} 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
-const state = { people: [], families: [], couples: [], selectedId: null, scale: 1, pan: { x: 0, y: 0 }, dragging: false, dragStart: null, lastSignature: '' }
-const layout = { width: 1360, height: 650, centerX: 680, rows: 120, generationGap: 240 }
+const state = {
+  people: [],
+  families: [],
+  selectedId: null,
+  scale: 0.82,
+  pan: { x: 0, y: 0 },
+  dragging: false,
+  dragStart: null,
+  lastSignature: '',
+  expanded: new Set(),
+  siblingsOpen: new Set()
+}
+
+const layout = { rows: 40, generationGap: 150 }
 const $ = (selector) => document.querySelector(selector)
-const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', arrow: '→', calendar: '▣', download: '↓' }[name] || '')
+const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', arrow: '→', download: '↓', up: '⌃', down: '⌄' }[name] || '')
 
 $('#app').innerHTML = `
   <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><span class="avatar-button">GT</span></div></header>
-  <main class="workspace"><section class="intro"><div><h1>Árbol familiar <em>de ejemplo</em></h1><p class="intro-copy">De nuestras raíces hacia las nuevas generaciones.</p></div><div class="intro-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div></section><section class="tree-panel"><div class="tree-heading"><div><span class="section-kicker">ÁRBOL FAMILIAR</span></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">100%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main><aside class="detail-panel" id="detailPanel"></aside><div class="load-error" id="loadError"></div>
+  <main class="workspace"><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1>Árbol Familiar <em>Díaz Fernández</em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
+  <aside class="detail-panel" id="detailPanel"></aside><div class="load-error" id="loadError"></div>
+  <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
 
-$('.intro h1').innerHTML = 'Árbol familiar <em>de ejemplo</em>'
-
-const downloadButton = document.createElement('button')
-downloadButton.id = 'downloadPng'
-downloadButton.title = 'Descargar PNG'
-downloadButton.setAttribute('aria-label', 'Descargar PNG')
-downloadButton.textContent = icon('download')
-$('#resetView').before(downloadButton)
-downloadButton.addEventListener('click', downloadTreePngCapture)
-
-function compactConnections(positionsMap) { const paths = []; state.couples.forEach(([firstId, secondId]) => { const first = positionsMap.get(firstId); const second = positionsMap.get(secondId); if (first && second) paths.push(`<line class="couple-line" x1="${first.x}" y1="${first.y + 46}" x2="${second.x}" y2="${second.y + 46}"/>`) }); state.families.forEach(({ padres = [], hijos = [] }) => { const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean); const children = hijos.map((id) => positionsMap.get(id)).filter(Boolean); if (!parents.length || !children.length) return; const parentBottom = Math.max(...parents.map((parent) => parent.y + 92)); const childTop = Math.min(...children.map((child) => child.y)); const gap = Math.max(24, childTop - parentBottom); const upperBus = parentBottom + Math.min(24, gap / 3); const lowerBus = childTop - Math.min(24, gap / 3); const parentFrom = Math.min(...parents.map((parent) => parent.x)); const parentTo = Math.max(...parents.map((parent) => parent.x)); const childFrom = Math.min(...children.map((child) => child.x)); const childTo = Math.max(...children.map((child) => child.x)); const trunkX = (parentFrom + parentTo) / 2; const bridgeFrom = Math.min(trunkX, childFrom); const bridgeTo = Math.max(trunkX, childTo); parents.forEach((parent) => { paths.push(`<path class="parent-branch" d="M ${parent.x} ${parentBottom - 1} V ${upperBus}"/>`); paths.push(`<circle class="connection-dot" cx="${parent.x}" cy="${parentBottom}" r="3"/>`) }); if (parents.length > 1) paths.push(`<path class="parent-branch" d="M ${parentFrom} ${upperBus} H ${parentTo}"/>`); paths.push(`<path class="parent-line" d="M ${trunkX} ${upperBus} V ${lowerBus}"/>`); paths.push(`<path class="parent-branch" d="M ${bridgeFrom} ${lowerBus} H ${bridgeTo}"/>`); children.forEach((child) => { paths.push(`<path class="parent-branch" d="M ${child.x} ${lowerBus} V ${child.y + 1}"/>`); paths.push(`<circle class="connection-dot" cx="${child.x}" cy="${child.y}" r="3"/>`) }) }); return paths.join('') }
-function compactConnections(positionsMap) { const paths = []; state.families.forEach(({ padres = [], hijos = [] }) => { const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean); const children = hijos.map((id) => positionsMap.get(id)).filter(Boolean); if (!parents.length || !children.length) return; const parentBottom = Math.max(...parents.map((parent) => parent.y + 92)); const childTop = Math.min(...children.map((child) => child.y)); const gap = Math.max(24, childTop - parentBottom); const upperBus = parentBottom + Math.min(24, gap / 3); const lowerBus = childTop - Math.min(24, gap / 3); const parentFrom = Math.min(...parents.map((parent) => parent.x)); const parentTo = Math.max(...parents.map((parent) => parent.x)); const childFrom = Math.min(...children.map((child) => child.x)); const childTo = Math.max(...children.map((child) => child.x)); const trunkX = (parentFrom + parentTo) / 2; const bridgeFrom = Math.min(trunkX, childFrom); const bridgeTo = Math.max(trunkX, childTo); parents.forEach((parent) => { paths.push(`<path class="parent-branch" d="M ${parent.x} ${parentBottom - 1} V ${upperBus}"/>`); paths.push(`<circle class="connection-dot" cx="${parent.x}" cy="${parentBottom}" r="3"/>`) }); if (parents.length > 1) paths.push(`<path class="parent-branch" d="M ${parentFrom} ${upperBus} H ${parentTo}"/>`); paths.push(`<path class="parent-line" d="M ${trunkX} ${upperBus} V ${lowerBus}"/>`); paths.push(`<path class="parent-branch" d="M ${bridgeFrom} ${lowerBus} H ${bridgeTo}"/>`); children.forEach((child) => { paths.push(`<path class="parent-branch" d="M ${child.x} ${lowerBus} V ${child.y + 1}"/>`); paths.push(`<circle class="connection-dot" cx="${child.x}" cy="${child.y}" r="3"/>`) }) }); return paths.join('') }
-function alignSingleChildFamilies(positionsMap) { state.families.slice().sort((first, second) => (positionsMap.get(first.hijos?.[0])?.y || 0) - (positionsMap.get(second.hijos?.[0])?.y || 0)).forEach(({ padres = [], hijos = [] }) => { if (hijos.length !== 1) return; const child = positionsMap.get(hijos[0]); const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean); if (!child || !parents.length) return; child.x = parents.reduce((total, parent) => total + parent.x, 0) / parents.length }) }
-const calculatePositions = positions
-positions = function () { const result = calculatePositions(); const maxDepth = result.maxDepth; const totalSlots = 2 ** (maxDepth + 1); const slotGap = 180; const digitValue = (digit) => digit === '2' ? 1 : 0; layout.width = totalSlots * slotGap; state.people.forEach((person) => { const depth = Math.max(0, String(person.id).length - 1); const digits = String(person.id).split('').map(digitValue); const prefixIndex = digits.reduce((value, digit) => value * 2 + digit, 0); const subtreeSlots = 2 ** (maxDepth - depth); const centerSlot = prefixIndex * subtreeSlots + subtreeSlots / 2; const position = result.positionsMap.get(person.id); if (position) { position.x = centerSlot * slotGap; position.y = layout.rows + (maxDepth - depth) * layout.generationGap } }); const mainPerson = state.people.find((person) => person.rol === 'yo'); const sibling = state.people.find((person) => person.rol === 'hermano'); if (mainPerson && sibling) { const mainPosition = result.positionsMap.get(mainPerson.id); const siblingPosition = result.positionsMap.get(sibling.id); const family = state.families.find(({ hijos = [] }) => hijos.includes(mainPerson.id) && hijos.includes(sibling.id)); const parentPositions = family?.padres.map((id) => result.positionsMap.get(id)).filter(Boolean) || []; if (mainPosition && siblingPosition && parentPositions.length) { const parentCenter = parentPositions.reduce((total, parent) => total + parent.x, 0) / parentPositions.length; mainPosition.x = parentCenter - 80; siblingPosition.x = parentCenter + 80 } } return result }
-const renderWithFullNames = render
-render = function () { renderWithFullNames(); $('#treeCanvas').style.width = `${layout.width}px`; $('#connections').innerHTML = compactConnections(positions().positionsMap) }
-const cardCleanupObserver = new MutationObserver(() => { document.querySelectorAll('.person-card').forEach((card) => { card.querySelectorAll('.life-state, .card-arrow').forEach((element) => element.remove()); const person = getPerson(card.dataset.id); const name = card.querySelector('strong'); if (person && name && !name.querySelector('.person-surname')) name.innerHTML = `${person.nombre}<span class="person-surname">${person.apellidos}</span>`; const cardTop = card.querySelector('.card-top'); if (person?.rol && cardTop && !cardTop.querySelector('.role-badge')) { const badge = document.createElement('span'); badge.className = 'role-badge'; badge.textContent = person.rol; cardTop.appendChild(badge) } }) })
-cardCleanupObserver.observe($('#nodes'), { childList: true })
-
-async function downloadTreePngCapture() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const offsetX = margin - minX; const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportNodes = exportTree.querySelector('#nodes'); const exportSvg = exportTree.querySelector('#connections'); const svgGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svgGroup.setAttribute('transform', `translate(${offsetX} 0)`); while (exportSvg.firstChild) svgGroup.appendChild(exportSvg.firstChild); exportSvg.appendChild(svgGroup); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = '0'; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportNodes.style.position = 'absolute'; exportNodes.style.left = `${offsetX}px`; exportNodes.style.top = '0'; exportNodes.style.width = `${layout.width}px`; exportNodes.style.height = `${height}px`; exportSvg.style.left = '0'; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `0 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
-
-async function downloadTreePngFixed() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportSvg = exportTree.querySelector('#connections'); const svgGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svgGroup.setAttribute('transform', `translate(${-minX} 0)`); while (exportSvg.firstChild) svgGroup.appendChild(exportSvg.firstChild); exportSvg.appendChild(svgGroup); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = `${margin - minX}px`; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${layout.width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportSvg.style.left = `${minX}px`; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `0 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
-
 function getPerson(id) { return state.people.find((person) => person.id === id) }
+function fullName(person) { return `${person.nombre} ${person.apellidos}` }
 function familyParents(id) { return [...new Set(state.families.filter((family) => family.hijos.includes(id)).flatMap((family) => family.padres))] }
 function familyChildren(id) { return [...new Set(state.families.filter((family) => family.padres.includes(id)).flatMap((family) => family.hijos))] }
-function partnerId(id) { const couple = state.couples.find((pair) => pair.includes(id)); return couple ? couple.find((personId) => personId !== id) : null }
-function fullName(person) { return `${person.nombre} ${person.apellidos}` }
-function age(person) { const end = person.fallecimiento ? new Date(`${person.fallecimiento}T00:00:00`) : new Date(); const start = new Date(`${person.nacimiento}T00:00:00`); let years = end.getFullYear() - start.getFullYear(); if (end < new Date(end.getFullYear(), start.getMonth(), start.getDate())) years -= 1; return years }
-function years(person) { const birth = person.nacimiento && person.nacimiento !== 'X' && person.nacimiento !== '1X' ? new Date(person.nacimiento).getFullYear() : '?'; const death = person.fallecimiento && person.fallecimiento !== 'X' && person.fallecimiento !== '1X' ? new Date(person.fallecimiento).getFullYear() : person.fallecimiento ? '?' : 'presente'; return `${birth} - ${death}` }
-function initials(person) { return `${person.nombre[0]}${person.apellidos.split(' ')[0][0]}` }
-function avatar(person) { const feminine = person.genero === 'F'; const skinTone = feminine ? '#f6d1b1' : '#f0bb8f'; const hair = feminine ? '<path d="M10 20C9 10 15 5 25 5s16 5 15 15H10Z" fill="#5f4b43"/><path d="M10 19v17c-4 0-6-3-6-7s2-8 6-10m30 0c4 2 6 6 6 10s-2 7-6 7V19" fill="#5f4b43"/>' : '<path d="M10 22C9 10 15 5 25 5s16 5 15 17H10Z" fill="#3e4a4e"/>'; return `<span class="avatar avatar-${person.genero?.toLowerCase() || 'o'}"><svg viewBox="0 0 50 50" aria-label="Avatar ${feminine ? 'mujer' : 'hombre'}" role="img"><circle cx="25" cy="26" r="14" fill="${skinTone}"/>${hair}<circle cx="20" cy="25" r="1.5" fill="#263c4a"/><circle cx="30" cy="25" r="1.5" fill="#263c4a"/><path d="M21 32c2 2 6 2 8 0" fill="none" stroke="#b86c5e" stroke-width="1.5" stroke-linecap="round"/><path d="M11 48c1-9 7-13 14-13s13 4 14 13" fill="${feminine ? '#d88975' : '#6e9f9b'}"/></svg><small>${initials(person)}</small></span>` }
-function generationLevels() {
-  const depths = state.people.map((person) => Math.max(0, String(person.id).length - 1));
-  const maxDepth = Math.max(0, ...depths);
-  return new Map(state.people.map((person) => [person.id, maxDepth - Math.max(0, String(person.id).length - 1)]));
+function siblingsOf(id) {
+  const family = state.families.find((item) => item.hijos.includes(id))
+  return family ? family.hijos.filter((siblingId) => siblingId !== id) : []
 }
-function positions() { const levels = generationLevels(); const maxDepth = Math.max(0, ...levels.values()); const groups = Array.from({ length: maxDepth + 1 }, () => []); state.people.forEach((person) => groups[levels.get(person.id)].push(person)); const positionsMap = new Map(); groups.forEach((group, depth) => { const spacing = Math.max(220, Math.min(300, (layout.width - 120) / Math.max(group.length, 1))); const start = layout.centerX - ((group.length - 1) * spacing) / 2; group.forEach((person, index) => positionsMap.set(person.id, { x: start + index * spacing, y: layout.rows + depth * layout.generationGap })) }); return { positionsMap, maxDepth } }
-function render() { const { positionsMap, maxDepth } = positions(); const canvasHeight = layout.rows + maxDepth * layout.generationGap + 160; const nodes = $('#nodes'); const svg = $('#connections'); $('#treeCanvas').style.height = `${canvasHeight}px`; nodes.innerHTML = state.people.map((person) => { const pos = positionsMap.get(person.id); return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${pos.x - 95}px;top:${pos.y}px"><div class="card-top">${avatar(person)}<span class="life-state">${person.fallecimiento ? '†' : '●'}</span></div><strong>${fullName(person)}</strong><span class="person-years">${years(person)}</span><span class="card-arrow">${icon('arrow')}</span></button>` }).join(''); svg.setAttribute('viewBox', `0 0 ${layout.width} ${canvasHeight}`); svg.innerHTML = connections(positionsMap); $('#peopleCount').textContent = state.people.length; $('#generationCount').textContent = maxDepth + 1; $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`; applyTransform(); renderDetails() }
-function connections(positionsMap) { const paths = []; const couples = new Set(); const familyGroups = new Map(); state.people.forEach((person) => { if (person.parejaId && getPerson(person.parejaId) && !couples.has(person.id) && !couples.has(person.parejaId)) { const first = positionsMap.get(person.id); const second = positionsMap.get(person.parejaId); if (first && second) paths.push(`<line class="couple-line" x1="${first.x}" y1="${first.y + 77}" x2="${second.x}" y2="${second.y + 77}"/>`); couples.add(person.id); couples.add(person.parejaId) } const parentIds = [person.padreId, person.madreId].filter(Boolean).sort(); if (parentIds.length) { const key = parentIds.join('|'); if (!familyGroups.has(key)) familyGroups.set(key, { parentIds, children: [] }); familyGroups.get(key).children.push(person.id) } }); familyGroups.forEach(({ parentIds, children }) => { const parents = parentIds.map((id) => positionsMap.get(id)).filter(Boolean); const childPositions = children.map((id) => positionsMap.get(id)).filter(Boolean); if (!parents.length || !childPositions.length) return; const parentBottom = Math.max(...parents.map((parent) => parent.y + 154)); const childTop = Math.min(...childPositions.map((child) => child.y)); const gap = Math.max(24, childTop - parentBottom); const upperBus = parentBottom + Math.min(24, gap / 3); const lowerBus = childTop - Math.min(24, gap / 3); const parentFrom = Math.min(...parents.map((parent) => parent.x)); const parentTo = Math.max(...parents.map((parent) => parent.x)); const childFrom = Math.min(...childPositions.map((child) => child.x)); const childTo = Math.max(...childPositions.map((child) => child.x)); const trunkX = (parentFrom + parentTo) / 2; const bridgeFrom = Math.min(trunkX, childFrom); const bridgeTo = Math.max(trunkX, childTo); parents.forEach((parent) => { paths.push(`<path class="parent-branch" d="M ${parent.x} ${parentBottom - 1} V ${upperBus}"/>`); paths.push(`<circle class="connection-dot" cx="${parent.x}" cy="${parentBottom}" r="3"/>`) }); if (parents.length > 1) paths.push(`<path class="parent-branch" d="M ${parentFrom} ${upperBus} H ${parentTo}"/>`); paths.push(`<path class="parent-line" d="M ${trunkX} ${upperBus} V ${lowerBus}"/>`); paths.push(`<path class="parent-branch" d="M ${bridgeFrom} ${lowerBus} H ${bridgeTo}"/>`); childPositions.forEach((child) => { paths.push(`<path class="parent-branch" d="M ${child.x} ${lowerBus} V ${child.y + 1}"/>`); paths.push(`<circle class="connection-dot" cx="${child.x}" cy="${child.y}" r="3"/>`) }) }); return paths.join('') }
-function applyTransform() { const tree = $('#treeCanvas'); tree.style.left = `${state.pan.x}px`; tree.style.top = `${state.pan.y}px`; tree.style.transform = `scale(${state.scale})` }
-function centerOnMainPerson() { const mainPerson = state.people.find((person) => person.rol === 'yo') || state.people[0]; const position = mainPerson && positions().positionsMap.get(mainPerson.id); if (!position) return; const viewport = $('#viewport'); state.pan = { x: viewport.clientWidth / 2 - position.x * state.scale, y: viewport.clientHeight / 2 - position.y * state.scale }; applyTransform() }
-const nativeFetch = window.fetch.bind(window)
-window.fetch = (resource, options) => { const url = typeof resource === 'string' ? resource : resource.url; if (!url.includes('./familia.json')) return nativeFetch(resource, options); const localUrl = url.replace('./familia.json', './familia.local.json'); return nativeFetch(localUrl, options).then((response) => response.ok ? response : nativeFetch(resource, options)) }
+function levelOf(id) {
+  const distance = ancestorDistance(id)
+  if (distance !== null) return distance
+  return siblingsOf(id).map(ancestorDistance).find((value) => value !== null) ?? 0
+}
+function rootPerson() { return state.people.find((person) => person.rol === 'yo') || state.people[0] }
+function visiblePeople() {
+  const visible = new Set()
+  const visit = (id, depth) => {
+    if (visible.has(id)) return
+    visible.add(id)
+    if (depth >= 2 && !state.expanded.has(id)) return
+    familyParents(id).forEach((parentId) => visit(parentId, depth + 1))
+  }
+  const root = rootPerson()
+  if (root) visit(root.id, 0)
+  ;[...visible].forEach((id) => {
+    if (root && (id === root.id || state.siblingsOpen.has(id))) siblingsOf(id).forEach((siblingId) => visible.add(siblingId))
+  })
+  return state.people.filter((person) => visible.has(person.id))
+}
+function ancestorDistance(id) {
+  const root = rootPerson()
+  if (!root) return null
+  const queue = [{ id: root.id, distance: 0 }]
+  const visited = new Set()
+  while (queue.length) {
+    const current = queue.shift()
+    if (visited.has(current.id)) continue
+    visited.add(current.id)
+    if (current.id === id) return current.distance
+    familyParents(current.id).forEach((parentId) => queue.push({ id: parentId, distance: current.distance + 1 }))
+  }
+  return null
+}
+function roleForPerson(person) {
+  const distance = ancestorDistance(person.id)
+  if (distance === 0) return person.rol || 'familiar'
+  if (distance === null) {
+    const level = levelOf(person.id)
+    const feminine = person.genero === 'F'
+    if (level === 0) return feminine ? 'hermana' : 'hermano'
+    if (level === 1) return feminine ? 'tía' : 'tío'
+    return feminine ? 'tía abuela' : 'tío abuelo'
+  }
+  const masculineNames = ['familiar', 'padre', 'abuelo', 'bisabuelo', 'tatarabuelo', 'trastatarabuelo']
+  const feminineNames = ['familiar', 'madre', 'abuela', 'bisabuela', 'tatarabuela', 'trastatarabuela']
+  const names = person.genero === 'F' ? feminineNames : masculineNames
+  const name = names[Math.min(distance, names.length - 1)]
+  return name
+}
+function years(person) {
+  const birth = person.nacimiento && !['X', '1X'].includes(person.nacimiento) ? new Date(`${person.nacimiento}T00:00:00`).getFullYear() : '?'
+  const death = person.fallecimiento ? (['X', '1X'].includes(person.fallecimiento) ? '?' : new Date(`${person.fallecimiento}T00:00:00`).getFullYear()) : 'presente'
+  return `${birth} - ${death}`
+}
+function fullDate(value) {
+  if (!value || ['X', '1X'].includes(value)) return 'Fecha desconocida'
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+function ageLabel(person) {
+  if (!person.nacimiento || ['X', '1X'].includes(person.nacimiento)) return 'Edad desconocida'
+  const birth = new Date(`${person.nacimiento}T00:00:00`)
+  const end = person.fallecimiento && !['X', '1X'].includes(person.fallecimiento) ? new Date(`${person.fallecimiento}T00:00:00`) : new Date()
+  if (Number.isNaN(birth.getTime()) || Number.isNaN(end.getTime())) return 'Edad desconocida'
+  let age = end.getFullYear() - birth.getFullYear()
+  const birthdayPassed = end.getMonth() > birth.getMonth() || (end.getMonth() === birth.getMonth() && end.getDate() >= birth.getDate())
+  if (!birthdayPassed) age -= 1
+  return `${Math.max(age, 0)} años`
+}
+function initials(person) { return `${person.nombre?.[0] || ''}${person.apellidos?.split(' ')[0]?.[0] || ''}` }
+function certificateStatus(person) {
+  const status = person.certificadoNacimiento || 'no_solicitado'
+  if (['solicitado', 'si', 'sí'].includes(status)) return { className: 'is-requested', icon: '✓', label: 'Certificado de nacimiento solicitado' }
+  if (['en_proceso', 'proceso'].includes(status)) return { className: 'is-pending', icon: '…', label: 'Certificado de nacimiento en proceso' }
+  return { className: 'is-not-requested', icon: '×', label: 'Certificado de nacimiento no solicitado' }
+}
+function avatar(person) {
+  const feminine = person.genero === 'F'
+  const skinTone = feminine ? '#f6d1b1' : '#f0bb8f'
+  const hair = feminine ? '<path d="M10 20C9 10 15 5 25 5s16 5 15 15H10Z" fill="#5f4b43"/><path d="M10 19v17c-4 0-6-3-6-7s2-8 6-10m30 0c4 2 6 6 6 10s-2 7-6 7V19" fill="#5f4b43"/>' : '<path d="M10 22C9 10 15 5 25 5s16 5 15 17H10Z" fill="#3e4a4e"/>'
+  return `<span class="avatar avatar-${(person.genero || 'O').toLowerCase()}"><svg viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="26" r="14" fill="${skinTone}"/>${hair}<circle cx="20" cy="25" r="1.5" fill="#263c4a"/><circle cx="30" cy="25" r="1.5" fill="#263c4a"/><path d="M21 32c2 2 6 2 8 0" fill="none" stroke="#b86c5e" stroke-width="1.5" stroke-linecap="round"/><path d="M11 48c1-9 7-13 14-13s13 4 14 13" fill="${feminine ? '#d88975' : '#6e9f9b'}"/></svg><span class="avatar-initials">${initials(person)}</span></span>`
+}
+function relationLink(id) {
+  const person = getPerson(id)
+  return person ? `<button class="relation-link" data-id="${id}">${fullName(person)} <span>${icon('arrow')}</span></button>` : ''
+}
+
+const CARD = { width: 112, height: 112, slot: 128 }
+
+function positions() {
+  const levels = new Map(visiblePeople().map((person) => [person.id, levelOf(person.id)]))
+  const visibleIds = new Set(levels.keys())
+  const maxDepth = Math.max(...levels.values(), 0)
+  const root = rootPerson()
+  const raw = new Map()
+  const parentsOf = (id) => {
+    const family = state.families.find((item) => item.hijos.includes(id))
+    return family ? family.padres.filter((parentId) => visibleIds.has(parentId) && !raw.has(parentId)) : []
+  }
+  // Each person sits centred above their children. Siblings go beside them: on the outer side of a couple
+  // (so the partner line stays clear) and centred under the parents for the main person.
+  const place = (id, left, depth, mode) => {
+    const siblings = siblingsOf(id).filter((siblingId) => visibleIds.has(siblingId) && !raw.has(siblingId))
+    const before = new Set(raw.keys())
+    const parents = depth >= 2 && !state.expanded.has(id) ? [] : parentsOf(id)
+    let parentsWidth = 0
+    parents.forEach((parentId, index) => { parentsWidth += place(parentId, left + parentsWidth, depth + 1, parents.length > 1 && index === 0 ? 'left' : 'right') })
+    const count = siblings.length
+    if (mode === 'center') {
+      const family = state.families.find((item) => item.hijos.includes(id))
+      const group = (family ? family.hijos : [id]).filter((memberId) => memberId === id || siblings.includes(memberId))
+      const center = parents.length ? (raw.get(parents[0]) + raw.get(parents[parents.length - 1])) / 2 : left + group.length / 2
+      group.forEach((memberId, index) => raw.set(memberId, center + index - (group.length - 1) / 2))
+    } else {
+      const personX = parents.length ? (raw.get(parents[0]) + raw.get(parents[parents.length - 1])) / 2 : left + 0.5 + (mode === 'left' ? count : 0)
+      raw.set(id, personX)
+      siblings.forEach((siblingId, index) => raw.set(siblingId, mode === 'left' ? personX - (count - index) : personX + index + 1))
+    }
+    const placed = [...raw.keys()].filter((key) => !before.has(key))
+    const edges = placed.map((key) => raw.get(key))
+    const shift = Math.max(0, left - (Math.min(...edges) - 0.5))
+    placed.forEach((key) => raw.set(key, raw.get(key) + shift))
+    return Math.max(...edges) + 0.5 + shift - left
+  }
+  if (root) place(root.id, 0, 0, 'center')
+  const minX = Math.min(...raw.values(), 0)
+  const margin = 50
+  const positionsMap = new Map()
+  raw.forEach((x, id) => positionsMap.set(id, { x: margin + CARD.width / 2 + (x - minX) * CARD.slot, y: layout.rows + (maxDepth - levels.get(id)) * layout.generationGap }))
+  const width = Math.max(...[...positionsMap.values()].map((position) => position.x), 0) + CARD.width / 2 + margin
+  return { positionsMap, maxDepth, width }
+}
+
+function connections(positionsMap) {
+  const paths = []
+  state.families.forEach(({ padres = [], hijos = [] }, familyIndex) => {
+    const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean).sort((first, second) => first.x - second.x)
+    const children = hijos.map((id) => positionsMap.get(id)).filter(Boolean)
+    if (children.length > 1 && !parents.length) {
+      const bracketY = children[0].y - 14
+      const xs = children.map((child) => child.x)
+      paths.push(`<path class="sibling-bracket" d="M ${Math.min(...xs)} ${bracketY} H ${Math.max(...xs)}"/>`)
+      children.forEach((child) => paths.push(`<path class="sibling-bracket" d="M ${child.x} ${bracketY} V ${child.y}"/>`))
+    }
+    if (!parents.length || !children.length) return
+    const rowY = parents[0].y
+    const parentBottom = rowY + CARD.height
+    const childTop = children[0].y
+    const bus = childTop - (childTop - parentBottom) / 2
+    const trunkX = (parents[0].x + parents[parents.length - 1].x) / 2
+    const cls = `family-connection family-${familyIndex % 4}`
+    if (parents.length > 1) {
+      const midY = rowY + CARD.height / 2
+      const from = parents[0].x + CARD.width / 2
+      const to = parents[parents.length - 1].x - CARD.width / 2
+      paths.push(`<path class="${cls}" d="M ${from} ${midY} H ${to}"/>`)
+      paths.push(`<path class="${cls}" d="M ${trunkX} ${midY} V ${bus}"/>`)
+    } else {
+      paths.push(`<path class="${cls}" d="M ${trunkX} ${parentBottom} V ${bus}"/>`)
+    }
+    const xs = [...children.map((child) => child.x), trunkX]
+    if (Math.min(...xs) !== Math.max(...xs)) paths.push(`<path class="${cls}" d="M ${Math.min(...xs)} ${bus} H ${Math.max(...xs)}"/>`)
+    children.forEach((child) => paths.push(`<path class="${cls}" d="M ${child.x} ${bus} V ${child.y}"/>`))
+  })
+  return paths.join('')
+}
+
+function render() {
+  const { positionsMap, maxDepth, width: canvasWidth } = positions()
+  const canvasHeight = layout.rows + maxDepth * layout.generationGap + CARD.height + 40
+  $('#treeCanvas').style.width = `${canvasWidth}px`
+  $('#treeCanvas').style.height = `${canvasHeight}px`
+  $('#connections').setAttribute('viewBox', `0 0 ${canvasWidth} ${canvasHeight}`)
+  $('#connections').innerHTML = connections(positionsMap)
+  const displayedPeople = visiblePeople()
+  $('#nodes').innerHTML = displayedPeople.map((person) => {
+    const position = positionsMap.get(person.id)
+    const hiddenParents = familyParents(person.id).some((parentId) => !displayedPeople.some((candidate) => candidate.id === parentId))
+    const expandButton = hiddenParents
+      ? `<button class="expand-node" data-expand-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Mostrar padres de ${fullName(person)}" aria-label="Mostrar padres de ${fullName(person)}">${icon('up')}</button>`
+      : state.expanded.has(person.id)
+        ? `<button class="expand-node collapse-node" data-collapse-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Ocultar padres de ${fullName(person)}" aria-label="Ocultar padres de ${fullName(person)}">${icon('up')}</button>`
+        : ''
+    const addButton = !hiddenParents && familyParents(person.id).length < 2 ? `<button class="add-parent-node" data-child-id="${person.id}" style="left:${position.x - 10}px;top:${position.y - 32}px" title="Añadir padre o madre de ${fullName(person)}" aria-label="Añadir padre o madre de ${fullName(person)}">${icon('plus')}</button>` : ''
+    const siblingCount = siblingsOf(person.id).length
+    const toggleable = siblingCount > 0 && person.id !== rootPerson()?.id && ancestorDistance(person.id) !== null
+    const siblingsOpen = state.siblingsOpen.has(person.id)
+    const siblingToggle = toggleable
+      ? `<button class="sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x - CARD.width / 2 + 8}px;top:${position.y + CARD.height + 4}px" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}">${siblingsOpen ? icon('minus') : `${icon('plus')}${siblingCount}`} <span>hnos.</span></button>`
+      : ''
+    const certificate = certificateStatus(person)
+    const siblingButton = `<span class="add-sibling" role="button" data-sibling-id="${person.id}" title="Añadir hermano/a de ${fullName(person)}" aria-label="Añadir hermano/a de ${fullName(person)}">${icon('plus')}</span>`
+    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${siblingButton}${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${expandButton}${addButton}`
+  }).join('')
+  document.querySelectorAll('.expand-node').forEach((button) => {
+    const activate = (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      const id = button.dataset.expandId || button.dataset.collapseId
+      if (button.dataset.collapseId) collapseAncestors(id)
+      else if (!state.expanded.has(id)) expandAncestors(id)
+    }
+    button.addEventListener('pointerdown', activate, { passive: false })
+    button.addEventListener('click', activate)
+  })
+  $('#peopleCount').textContent = displayedPeople.length
+  $('#generationCount').textContent = maxDepth + 1
+  $('#treeCount').textContent = `${displayedPeople.length} visibles · ${state.people.length} total`
+  $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`
+  applyTransform()
+  renderDetails()
+}
+
+function toggleSiblings(id) {
+  if (state.siblingsOpen.has(id)) state.siblingsOpen.delete(id)
+  else state.siblingsOpen.add(id)
+  render()
+  fitView()
+}
+function expandAncestors(id) {
+  const firstParentId = familyParents(id)[0]
+  state.expanded.add(id)
+  render()
+  fitView()
+}
+function collapseAncestors(id) {
+  state.expanded.delete(id)
+  render()
+  fitView()
+}
+
+function marriageOf(id) {
+  const family = state.families.find((item) => item.padres.includes(id))
+  if (!family) return null
+  return { family, spouse: getPerson(family.padres.find((parentId) => parentId !== id)) }
+}
+
+function renderDetails() {
+  const person = getPerson(state.selectedId)
+  if (!person) { $('#detailPanel').classList.remove('open'); return }
+  const parents = familyParents(person.id).map(relationLink).join('')
+  const children = familyChildren(person.id).map(relationLink).join('')
+  const siblings = siblingsOf(person.id).map(relationLink).join('')
+  const addParentButton = familyParents(person.id).length < 2 ? `<button class="add-parent-button" id="addParent">${icon('plus')} Añadir padre o madre</button>` : ''
+  const union = marriageOf(person.id)
+  const marriageDetails = union && (union.family.matrimonio || union.family.lugarMatrimonio || union.spouse) ? `<div class="marriage-details"><div><strong>Matrimonio</strong><span>${union.family.matrimonio ? fullDate(union.family.matrimonio) : 'Fecha desconocida'}</span></div>${union.spouse ? `<div><strong>Con</strong><span>${fullName(union.spouse)}</span></div>` : ''}${union.family.lugarMatrimonio ? `<div><strong>Lugar</strong><span>${escapeHtml(union.family.lugarMatrimonio)}</span></div>` : ''}</div>` : ''
+  const deathStatus = person.fallecimiento ? 'Fallecido' : 'En vida'
+  const dateDetails = `<div class="date-details"><div><strong>Nacimiento</strong><span>${fullDate(person.nacimiento)}</span></div><div><strong>Fallecimiento</strong><span>${person.fallecimiento ? fullDate(person.fallecimiento) : 'Actualmente en vida'}</span></div></div>`
+  $('#detailPanel').innerHTML = `<button class="close-panel" id="closePanel" title="Cerrar">${icon('close')}</button><div class="detail-hero">${avatar(person)}<span class="detail-tag ${person.fallecimiento ? 'is-deceased' : ''}">${deathStatus}</span></div><p class="eyebrow">FICHA PERSONAL</p><h2>${fullName(person)}</h2><p class="detail-age">${ageLabel(person)}</p>${dateDetails}${marriageDetails}<p class="birthplace"><span class="birthplace-icon">⌖</span><span><strong>Lugar de nacimiento</strong><b>${person.lugarNacimiento || 'No indicado'}</b></span></p>${person.notas ? `<p class="bio">“${person.notas}”</p>` : ''}<div class="relations"><div><span class="relation-title">PADRES</span>${parents || '<span class="empty-relation">No registrados</span>'}${addParentButton}</div><div><span class="relation-title">HERMANOS</span>${siblings || '<span class="empty-relation">No registrados</span>'}<button class="add-parent-button" id="addSibling">${icon('plus')} Añadir hermano/a</button></div><div><span class="relation-title">HIJOS</span>${children || '<span class="empty-relation">No registrados</span>'}</div></div>${documentsSection(person)}<div class="detail-actions"><button class="edit-person-button" id="editPerson">Editar datos</button></div>`
+  $('#detailPanel').classList.add('open')
+  $('#closePanel').addEventListener('click', closeDetails)
+  $('#editPerson').addEventListener('click', () => openEditForm(person))
+  $('#addSibling').addEventListener('click', () => openSiblingForm(person))
+  if ($('#addParent')) $('#addParent').addEventListener('click', () => openParentForm(person))
+  $('#docFile').addEventListener('change', (event) => uploadDocument(person, event.target))
+  document.querySelectorAll('.doc-delete').forEach((button) => button.addEventListener('click', () => deleteDocument(person, button.dataset.docId)))
+}
+
+const DOC_TYPES = { nacimiento: 'Nacimiento', bautismo: 'Bautismo', matrimonio: 'Matrimonio', defuncion: 'Defunción', militar: 'Militar', censo: 'Padrón / censo', otro: 'Otro' }
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+function formatSize(bytes) { return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB` }
+function documentsSection(person) {
+  const docs = (person.documentos || []).map((doc) => `<div class="doc-item"><span class="doc-type">${DOC_TYPES[doc.tipo] || 'Otro'}</span><a href="./documentos/${doc.archivo.split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener" title="${escapeHtml(doc.nombre)}">${escapeHtml(doc.nombre)}</a><small>${formatSize(doc.tamano || 0)}</small><button class="doc-delete" data-doc-id="${doc.id}" title="Eliminar documento">${icon('close')}</button></div>`).join('')
+  const options = Object.entries(DOC_TYPES).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')
+  return `<div class="documents"><span class="relation-title">DOCUMENTOS</span>${docs || '<span class="empty-relation">Sin documentos</span>'}<div class="doc-upload"><select id="docType">${options}</select><label class="doc-upload-button">${icon('plus')} Subir<input type="file" id="docFile" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.txt" hidden></label></div><p class="form-error" id="docError"></p></div>`
+}
+async function sendDocumentRequest(url, options) {
+  const response = await fetch(url, options)
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || 'No se pudo completar la operación')
+  await loadFamily()
+}
+async function uploadDocument(person, input) {
+  const file = input.files[0]
+  if (!file) return
+  try {
+    if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera los 25 MB')
+    const query = new URLSearchParams({ personId: person.id, tipo: $('#docType').value, nombre: file.name })
+    await sendDocumentRequest(`./api/documentos?${query}`, { method: 'POST', body: file })
+  } catch (error) {
+    $('#docError').textContent = error.message
+  }
+}
+async function deleteDocument(person, docId) {
+  if (!confirm('¿Eliminar este documento? Se borrará también el archivo.')) return
+  try {
+    await sendDocumentRequest(`./api/documentos?${new URLSearchParams({ personId: person.id, docId })}`, { method: 'DELETE' })
+  } catch (error) {
+    $('#docError').textContent = error.message
+  }
+}
+
+function applyTransform() {
+  $('#treeCanvas').style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.scale})`
+}
+function centerOnMainPerson() {
+  const person = state.people.find((candidate) => candidate.rol === 'yo') || state.people[0]
+  const position = person && positions().positionsMap.get(person.id)
+  if (!position) return
+  const viewport = $('#viewport')
+  state.pan = { x: viewport.clientWidth / 2 - position.x * state.scale, y: viewport.clientHeight - 110 - position.y * state.scale }
+  applyTransform()
+}
+function fitView() {
+  const viewport = $('#viewport')
+  const canvas = $('#treeCanvas')
+  const padding = 36
+  const scale = Math.min(1.15, (viewport.clientWidth - padding * 2) / canvas.offsetWidth, (viewport.clientHeight - padding * 2) / canvas.offsetHeight)
+  state.scale = Math.max(0.2, scale)
+  state.pan = { x: (viewport.clientWidth - canvas.offsetWidth * state.scale) / 2, y: (viewport.clientHeight - canvas.offsetHeight * state.scale) / 2 }
+  $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`
+  applyTransform()
+}
+function focusPerson(id, targetY = 180) {
+  const position = positions().positionsMap.get(id)
+  if (!position) return
+  const viewport = $('#viewport')
+  state.pan = { x: viewport.clientWidth / 2 - position.x * state.scale, y: targetY - position.y * state.scale }
+  applyTransform()
+}
+function closeDetails() { state.selectedId = null; $('#detailPanel').classList.remove('open'); render() }
+function selectPerson(id) { state.selectedId = id; render() }
+function setZoom(next, focal = { x: $('#viewport').clientWidth / 2, y: 280 }) {
+  const previous = state.scale
+  state.scale = Math.min(1.3, Math.max(0.2, next))
+  state.pan.x = focal.x - ((focal.x - state.pan.x) / previous) * state.scale
+  state.pan.y = focal.y - ((focal.y - state.pan.y) / previous) * state.scale
+  render()
+}
+
+async function loadFamily() {
+  try {
+    const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data = await response.json()
+    if (!Array.isArray(data.personas) || !Array.isArray(data.familias)) throw new Error('El JSON debe contener personas y familias')
+    const signature = JSON.stringify(data)
+    if (signature !== state.lastSignature) {
+      state.people = data.personas
+      state.families = data.familias
+      state.lastSignature = signature
+      if (!getPerson(state.selectedId)) state.selectedId = null
+      render()
+      if (!state.pan.x && !state.pan.y) fitView()
+    }
+    $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+    $('#loadError').textContent = ''
+  } catch (error) {
+    $('#syncStatus').textContent = 'No se pudo cargar familia.json'
+    $('#loadError').textContent = error.message
+    console.error(error)
+  }
+}
+
+function openParentForm(child) {
+  $('#marriageFields').hidden = true
+  $('#parentForm').reset()
+  $('#parentForm').dataset.mode = 'add'
+  $('#parentForm').dataset.childId = child.id
+  delete $('#parentForm').dataset.personId
+  $('#parentFormTitle').textContent = `Añadir padre o madre de ${child.nombre}`
+  $('#parentFormHelp').textContent = 'Elige qué progenitor quieres registrar. Se añadirá directamente al árbol y quedará guardado en el JSON.'
+  $('#parentSubmit').textContent = 'Guardar familiar'
+  $('#parentFormError').textContent = ''
+  $('#parentModal').classList.add('open')
+  $('#parentModal').setAttribute('aria-hidden', 'false')
+  $('#parentForm').querySelector('input').focus()
+}
+function openSiblingForm(person) {
+  const form = $('#parentForm')
+  $('#marriageFields').hidden = true
+  form.reset()
+  form.dataset.mode = 'sibling'
+  form.dataset.siblingId = person.id
+  delete form.dataset.childId
+  delete form.dataset.personId
+  form.elements.apellidos.value = person.apellidos || ''
+  $('#parentFormTitle').textContent = `Añadir hermano/a de ${person.nombre}`
+  $('#parentFormHelp').textContent = 'Se colocará junto a esta persona, compartiendo sus mismos padres, y quedará guardado en el JSON.'
+  $('#parentSubmit').textContent = 'Guardar hermano/a'
+  $('#parentFormError').textContent = ''
+  $('#parentModal').classList.add('open')
+  $('#parentModal').setAttribute('aria-hidden', 'false')
+  form.elements.nombre.focus()
+}
+function openEditForm(person) {
+  const form = $('#parentForm')
+  form.reset()
+  form.dataset.mode = 'edit'
+  form.dataset.personId = person.id
+  delete form.dataset.childId
+  $('#parentFormTitle').textContent = `Editar datos de ${person.nombre}`
+  $('#parentFormHelp').textContent = 'Actualiza los datos de esta persona. Los cambios se guardarán en el JSON.'
+  $('#parentSubmit').textContent = 'Guardar cambios'
+  for (const field of ['nombre', 'apellidos', 'genero', 'nacimiento', 'fallecimiento', 'lugarNacimiento', 'certificadoNacimiento', 'notas']) {
+    const input = form.elements[field]
+    if (input) input.value = person[field] || ''
+  }
+  const union = marriageOf(person.id)
+  $('#marriageFields').hidden = !union
+  if (union) {
+    $('#marriageTitle').textContent = `Matrimonio con ${union.spouse ? fullName(union.spouse) : 'pareja no registrada'}`
+    form.elements.matrimonio.value = union.family.matrimonio || ''
+    form.elements.lugarMatrimonio.value = union.family.lugarMatrimonio || ''
+  }
+  $('#parentFormError').textContent = ''
+  $('#parentModal').classList.add('open')
+  $('#parentModal').setAttribute('aria-hidden', 'false')
+  form.elements.nombre.focus()
+}
+function closeParentForm() { $('#parentModal').classList.remove('open'); $('#parentModal').setAttribute('aria-hidden', 'true') }
+async function saveParent(event) {
+  event.preventDefault()
+  const form = event.currentTarget
+  const data = Object.fromEntries(new FormData(form))
+  try {
+    const isEdit = form.dataset.mode === 'edit'
+    const isSibling = form.dataset.mode === 'sibling'
+    const payload = isEdit
+      ? { personId: form.dataset.personId, person: data }
+      : isSibling
+        ? { siblingId: form.dataset.siblingId, person: { ...data, fallecimiento: data.fallecimiento || null, rol: data.genero === 'F' ? 'hermana' : 'hermano' } }
+        : { childId: form.dataset.childId, parent: { ...data, fallecimiento: data.fallecimiento || null, rol: data.genero === 'F' ? 'madre' : 'padre' } }
+    const response = await fetch('./api/familia', { method: isEdit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    if (!response.ok) throw new Error((await response.json()).error || 'No se pudieron guardar los datos')
+    if (isSibling) {
+      const group = [form.dataset.siblingId, ...siblingsOf(form.dataset.siblingId)]
+      group.forEach((id) => state.siblingsOpen.add(id))
+    }
+    closeParentForm()
+    await loadFamily()
+    selectPerson(isEdit ? form.dataset.personId : isSibling ? form.dataset.siblingId : form.dataset.childId)
+  } catch (error) {
+    $('#parentFormError').textContent = error.message
+  }
+}
+
+$('#nodes').addEventListener('click', (event) => {
+  const toggle = event.target.closest('.sibling-toggle')
+  if (toggle) { event.stopPropagation(); toggleSiblings(toggle.dataset.siblingsId); return }
+  const siblingButton = event.target.closest('.add-sibling')
+  if (siblingButton) { event.stopPropagation(); openSiblingForm(getPerson(siblingButton.dataset.siblingId)); return }
+  const addButton = event.target.closest('.add-parent-node')
+  if (addButton) { event.stopPropagation(); openParentForm(getPerson(addButton.dataset.childId)); return }
+  const card = event.target.closest('.person-card')
+  if (card) selectPerson(card.dataset.id)
+})
+$('#detailPanel').addEventListener('click', (event) => { const link = event.target.closest('.relation-link'); if (link) selectPerson(link.dataset.id) })
+$('#parentForm').addEventListener('submit', saveParent)
+$('#closeParentModal').addEventListener('click', closeParentForm)
+$('#cancelParent').addEventListener('click', closeParentForm)
+$('#parentModal').addEventListener('click', (event) => { if (event.target.id === 'parentModal') closeParentForm() })
+$('#zoomIn').addEventListener('click', () => setZoom(state.scale + 0.1))
+$('#zoomOut').addEventListener('click', () => setZoom(state.scale - 0.1))
+$('#resetView').addEventListener('click', fitView)
 const touchPointers = new Map()
 let pinchDistance = 0
-function touchDistance(first, second) { return Math.hypot(second.x - first.x, second.y - first.y) }
-function touchCenter(first, second) { return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } }
-$('#viewport').addEventListener('pointerdown', (event) => { if (event.pointerType !== 'touch' || event.target.closest('.person-card, .canvas-controls, .canvas-legend')) return; event.preventDefault(); event.stopPropagation(); $('#viewport').setPointerCapture(event.pointerId); touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY }); state.dragging = true; if (touchPointers.size === 1) state.dragStart = { x: event.clientX, y: event.clientY }; if (touchPointers.size === 2) { const [first, second] = touchPointers.values(); pinchDistance = touchDistance(first, second) } }, { capture: true, passive: false })
-$('#viewport').addEventListener('pointermove', (event) => { if (event.pointerType !== 'touch' || !touchPointers.has(event.pointerId)) return; event.preventDefault(); event.stopPropagation(); touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY }); if (touchPointers.size === 1) { const point = touchPointers.get(event.pointerId); const deltaX = point.x - state.dragStart.x; const deltaY = point.y - state.dragStart.y; state.pan.x += deltaX; state.pan.y += deltaY; state.dragStart = point; applyTransform(); return } const [first, second] = touchPointers.values(); const distance = touchDistance(first, second); if (!pinchDistance) pinchDistance = distance; const focalPoint = touchCenter(first, second); const viewportRect = $('#viewport').getBoundingClientRect(); const focalX = focalPoint.x - viewportRect.left; const focalY = focalPoint.y - viewportRect.top; const previousScale = state.scale; const nextScale = Math.min(1.45, Math.max(0.55, previousScale * distance / pinchDistance)); const worldX = (focalX - state.pan.x) / previousScale; const worldY = (focalY - state.pan.y) / previousScale; state.scale = nextScale; state.pan.x = focalX - worldX * nextScale; state.pan.y = focalY - worldY * nextScale; pinchDistance = distance; applyTransform() }, { capture: true, passive: false })
-function finishTouch(event) { if (event.pointerType !== 'touch' || !touchPointers.has(event.pointerId)) return; event.preventDefault(); event.stopPropagation(); touchPointers.delete(event.pointerId); if (touchPointers.size === 1) { const [point] = touchPointers.values(); state.dragStart = point; pinchDistance = 0 } else if (!touchPointers.size) { state.dragging = false; pinchDistance = 0; $('#viewport').classList.remove('is-dragging') } }
-$('#viewport').addEventListener('pointerup', finishTouch, { capture: true, passive: false })
-$('#viewport').addEventListener('pointercancel', finishTouch, { capture: true, passive: false })
-$('#resetView').addEventListener('click', centerOnMainPerson)
-function relationLink(id) { const person = getPerson(id); return person ? `<button class="relation-link" data-id="${id}">${person.nombre} ${person.apellidos.split(' ')[0]} <span>${icon('arrow')}</span></button>` : '' }
-function renderDetails() { const person = getPerson(state.selectedId); if (!person) return; const parents = [person.padreId, person.madreId].filter(Boolean).map(relationLink).join(''); const children = state.people.filter((candidate) => candidate.padreId === person.id || candidate.madreId === person.id).map((candidate) => relationLink(candidate.id)).join(''); const partner = person.parejaId ? relationLink(person.parejaId) : '<span class="empty-relation">Sin pareja registrada</span>'; $('#detailPanel').innerHTML = `<button class="close-panel" id="closePanel" title="Cerrar">${icon('close')}</button><div class="detail-hero">${avatar(person)}<span class="detail-tag">${person.fallecimiento ? 'En memoria' : 'En vida'}</span></div><p class="eyebrow">FICHA PERSONAL</p><h2>${fullName(person)}</h2><p class="detail-years">${years(person)} <span>· ${age(person)} años</span></p>${person.notas ? `<p class="bio">“${person.notas}”</p>` : ''}<div class="relations"><div><span class="relation-title">PADRES</span>${parents || '<span class="empty-relation">No registrados</span>'}</div><div><span class="relation-title">PAREJA</span>${partner}</div><div><span class="relation-title">HIJOS</span>${children || '<span class="empty-relation">No registrados</span>'}</div></div><div class="detail-footer"><span>${icon('calendar')} Nacimiento</span><strong>${new Date(person.nacimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong></div>`; $('#detailPanel').classList.add('open'); $('#closePanel').addEventListener('click', () => { state.selectedId = null; $('#detailPanel').classList.remove('open') }) }
-function connections(positionsMap) { const paths = []; const drawnCouples = new Set(); state.couples.forEach(([firstId, secondId]) => { const first = positionsMap.get(firstId); const second = positionsMap.get(secondId); if (!first || !second) return; paths.push(`<line class="couple-line" x1="${first.x}" y1="${first.y + 77}" x2="${second.x}" y2="${second.y + 77}"/>`); drawnCouples.add(firstId); drawnCouples.add(secondId) }); state.families.forEach(({ padres = [], hijos = [] }) => { const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean); const childPositions = hijos.map((id) => positionsMap.get(id)).filter(Boolean); if (!parents.length || !childPositions.length) return; const parentBottom = Math.max(...parents.map((parent) => parent.y + 154)); const childTop = Math.min(...childPositions.map((child) => child.y)); const gap = Math.max(24, childTop - parentBottom); const upperBus = parentBottom + Math.min(24, gap / 3); const lowerBus = childTop - Math.min(24, gap / 3); const parentFrom = Math.min(...parents.map((parent) => parent.x)); const parentTo = Math.max(...parents.map((parent) => parent.x)); const childFrom = Math.min(...childPositions.map((child) => child.x)); const childTo = Math.max(...childPositions.map((child) => child.x)); const trunkX = (parentFrom + parentTo) / 2; const bridgeFrom = Math.min(trunkX, childFrom); const bridgeTo = Math.max(trunkX, childTo); parents.forEach((parent) => { paths.push(`<path class="parent-branch" d="M ${parent.x} ${parentBottom - 1} V ${upperBus}"/>`); paths.push(`<circle class="connection-dot" cx="${parent.x}" cy="${parentBottom}" r="3"/>`) }); if (parents.length > 1) paths.push(`<path class="parent-branch" d="M ${parentFrom} ${upperBus} H ${parentTo}"/>`); paths.push(`<path class="parent-line" d="M ${trunkX} ${upperBus} V ${lowerBus}"/>`); paths.push(`<path class="parent-branch" d="M ${bridgeFrom} ${lowerBus} H ${bridgeTo}"/>`); childPositions.forEach((child) => { paths.push(`<path class="parent-branch" d="M ${child.x} ${lowerBus} V ${child.y + 1}"/>`); paths.push(`<circle class="connection-dot" cx="${child.x}" cy="${child.y}" r="3"/>`) }) }); return paths.join('') }
-function renderDetails() { const person = getPerson(state.selectedId); if (!person) return; const parents = familyParents(person.id).map(relationLink).join(''); const children = familyChildren(person.id).map(relationLink).join(''); const partner = partnerId(person.id) ? relationLink(partnerId(person.id)) : '<span class="empty-relation">Sin pareja registrada</span>'; $('#detailPanel').innerHTML = `<button class="close-panel" id="closePanel" title="Cerrar">${icon('close')}</button><div class="detail-hero">${avatar(person)}<span class="detail-tag">${person.fallecimiento ? 'En memoria' : 'En vida'}</span></div><p class="eyebrow">FICHA PERSONAL</p><h2>${fullName(person)}</h2><p class="detail-years">${years(person)} <span>· ${age(person)} años</span></p>${person.notas ? `<p class="bio">“${person.notas}”</p>` : ''}<div class="relations"><div><span class="relation-title">PADRES</span>${parents || '<span class="empty-relation">No registrados</span>'}</div><div><span class="relation-title">PAREJA</span>${partner}</div><div><span class="relation-title">HIJOS</span>${children || '<span class="empty-relation">No registrados</span>'}</div></div><div class="detail-footer"><span>${icon('calendar')} Nacimiento</span><strong>${new Date(person.nacimiento).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</strong></div>`; $('#detailPanel').classList.add('open'); $('#closePanel').addEventListener('click', () => { state.selectedId = null; $('#detailPanel').classList.remove('open') }) }
-async function loadFamily() { try { const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const data = await response.json(); let people; let families; let couples; if (Array.isArray(data)) { people = data; const groupedFamilies = new Map(); data.forEach((person) => { const padres = [person.padreId, person.madreId].filter(Boolean).sort(); if (!padres.length) return; const key = padres.join('|'); if (!groupedFamilies.has(key)) groupedFamilies.set(key, { padres, hijos: [] }); groupedFamilies.get(key).hijos.push(person.id) }); families = [...groupedFamilies.values()]; const groupedCouples = new Set(); couples = []; data.forEach((person) => { if (!person.parejaId || groupedCouples.has(person.id) || groupedCouples.has(person.parejaId)) return; couples.push([person.id, person.parejaId]); groupedCouples.add(person.id); groupedCouples.add(person.parejaId) }) } else { people = data.personas; families = data.familias; couples = data.parejas } if (!Array.isArray(people) || !Array.isArray(families) || !Array.isArray(couples)) throw new Error('El JSON debe contener personas, familias y parejas'); const signature = JSON.stringify({ people, families, couples }); if (signature !== state.lastSignature) { state.people = people; state.families = families; state.couples = couples; state.lastSignature = signature; if (!getPerson(state.selectedId)) state.selectedId = null; render() } $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; $('#loadError').textContent = '' } catch (error) { $('#syncStatus').textContent = 'No se pudo cargar familia.json'; $('#loadError').innerHTML = `<strong>No se pudo leer familia.json.</strong><span>Abre esta carpeta con <b>abrir-arbol.command</b> para permitir la lectura local del JSON.</span>`; console.error(error) } }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const width = layout.width; const height = tree.offsetHeight; const styles = await fetch(`./styles.css?exportado=${Date.now()}`, { cache: 'no-store' }).then((response) => response.text()); const clone = tree.cloneNode(true); clone.style.transform = 'none'; clone.style.position = 'relative'; clone.style.width = `${width}px`; clone.style.height = `${height}px`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${width}px;height:${height}px;background:#fffefa"><xhtml:style><![CDATA[${styles}]]></xhtml:style>${clone.innerHTML}</xhtml:div></foreignObject></svg>`; const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); const image = new Image(); image.onload = () => { const canvas = document.createElement('canvas'); const scale = 2; canvas.width = width * scale; canvas.height = height * scale; const context = canvas.getContext('2d'); context.scale(scale, scale); context.drawImage(image, 0, 0); URL.revokeObjectURL(svgUrl); canvas.toBlob((blob) => { if (!blob) return; const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) }, 'image/png') }; image.onerror = () => URL.revokeObjectURL(svgUrl); image.src = svgUrl }
-function selectPerson(id) { state.selectedId = id; render(); const position = positions().positionsMap.get(id); if (position) { state.pan = { x: -position.x * state.scale + 520, y: -position.y * state.scale + 235 }; applyTransform() } }
-function setZoom(next, focal = { x: 520, y: 300 }) { const previous = state.scale; state.scale = Math.min(1.45, Math.max(0.55, next)); state.pan.x = focal.x - ((focal.x - state.pan.x) / previous) * state.scale; state.pan.y = focal.y - ((focal.y - state.pan.y) / previous) * state.scale; render() }
-function connections(positionsMap) { const paths = []; state.couples.forEach(([firstId, secondId]) => { const first = positionsMap.get(firstId); const second = positionsMap.get(secondId); if (first && second) paths.push(`<line class="couple-line" x1="${first.x}" y1="${first.y + 55}" x2="${second.x}" y2="${second.y + 55}"/>`) }); state.families.forEach(({ padres = [], hijos = [] }) => { const parents = padres.map((id) => positionsMap.get(id)).filter(Boolean); const childPositions = hijos.map((id) => positionsMap.get(id)).filter(Boolean); if (!parents.length || !childPositions.length) return; const parentBottom = Math.max(...parents.map((parent) => parent.y + 110)); const childTop = Math.min(...childPositions.map((child) => child.y)); const gap = Math.max(24, childTop - parentBottom); const upperBus = parentBottom + Math.min(24, gap / 3); const lowerBus = childTop - Math.min(24, gap / 3); const parentFrom = Math.min(...parents.map((parent) => parent.x)); const parentTo = Math.max(...parents.map((parent) => parent.x)); const childFrom = Math.min(...childPositions.map((child) => child.x)); const childTo = Math.max(...childPositions.map((child) => child.x)); const trunkX = (parentFrom + parentTo) / 2; const bridgeFrom = Math.min(trunkX, childFrom); const bridgeTo = Math.max(trunkX, childTo); parents.forEach((parent) => { paths.push(`<path class="parent-branch" d="M ${parent.x} ${parentBottom - 1} V ${upperBus}"/>`); paths.push(`<circle class="connection-dot" cx="${parent.x}" cy="${parentBottom}" r="3"/>`) }); if (parents.length > 1) paths.push(`<path class="parent-branch" d="M ${parentFrom} ${upperBus} H ${parentTo}"/>`); paths.push(`<path class="parent-line" d="M ${trunkX} ${upperBus} V ${lowerBus}"/>`); paths.push(`<path class="parent-branch" d="M ${bridgeFrom} ${lowerBus} H ${bridgeTo}"/>`); childPositions.forEach((child) => { paths.push(`<path class="parent-branch" d="M ${child.x} ${lowerBus} V ${child.y + 1}"/>`); paths.push(`<circle class="connection-dot" cx="${child.x}" cy="${child.y}" r="3"/>`) }) }); return paths.join('') }
-function render() { const { positionsMap, maxDepth } = positions(); const canvasHeight = layout.rows + maxDepth * layout.generationGap + 160; const nodes = $('#nodes'); const svg = $('#connections'); $('#treeCanvas').style.height = `${canvasHeight}px`; nodes.innerHTML = state.people.map((person) => { const pos = positionsMap.get(person.id); return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${pos.x - 75}px;top:${pos.y}px"><div class="card-top">${avatar(person)}<span class="life-state">${person.fallecimiento ? '†' : '●'}</span></div><strong>${fullName(person)}</strong><span class="person-years">${years(person)}</span><span class="card-arrow">${icon('arrow')}</span></button>` }).join(''); svg.setAttribute('viewBox', `0 0 ${layout.width} ${canvasHeight}`); svg.innerHTML = connections(positionsMap); $('#peopleCount').textContent = state.people.length; $('#generationCount').textContent = maxDepth + 1; $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`; applyTransform(); renderDetails() }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const width = layout.width; const height = tree.offsetHeight; const styles = await fetch(`./styles.css?exportado=${Date.now()}`, { cache: 'no-store' }).then((response) => response.text()); const clone = tree.cloneNode(true); clone.style.transform = 'none'; clone.style.position = 'relative'; clone.style.width = `${width}px`; clone.style.height = `${height}px`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${width}px;height:${height}px;background:#fffefa"><xhtml:style><![CDATA[${styles}]]></xhtml:style>${clone.innerHTML}</xhtml:div></foreignObject></svg>`; const image = new Image(); const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); image.onload = () => { const canvas = document.createElement('canvas'); const scale = 2; canvas.width = width * scale; canvas.height = height * scale; const context = canvas.getContext('2d'); context.scale(scale, scale); context.drawImage(image, 0, 0); URL.revokeObjectURL(svgUrl); canvas.toBlob((blob) => { if (!blob) return; const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) }, 'image/png') }; image.onerror = () => URL.revokeObjectURL(svgUrl); image.src = svgUrl }
-async function loadFamily() { try { const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const people = await response.json(); if (!Array.isArray(people)) throw new Error('El JSON debe ser un array'); const signature = JSON.stringify(people); if (signature !== state.lastSignature) { state.people = people; state.lastSignature = signature; if (!getPerson(state.selectedId)) state.selectedId = null; render() } $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; $('#loadError').textContent = '' } catch (error) { $('#syncStatus').textContent = 'No se pudo cargar familia.json'; $('#loadError').innerHTML = `<strong>No se pudo leer familia.json.</strong><span>Abre esta carpeta con <b>abrir-arbol.command</b> para permitir la lectura local del JSON.</span>`; console.error(error) } }
+const distanceBetween = (first, second) => Math.hypot(second.x - first.x, second.y - first.y)
+const centerBetween = (first, second) => ({ x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 })
+$('#viewport').addEventListener('wheel', (event) => {
+  if (event.ctrlKey) {
+    event.preventDefault()
+    setZoom(state.scale + (event.deltaY < 0 ? 0.08 : -0.08), { x: event.offsetX, y: event.offsetY })
+    return
+  }
+  event.preventDefault()
+  state.pan.x -= event.deltaX
+  state.pan.y -= event.deltaY
+  applyTransform()
+}, { passive: false })
+$('#viewport').addEventListener('pointerdown', (event) => {
+  if (event.target.closest('.person-card, .sibling-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
+  if (event.pointerType === 'touch') {
+    event.preventDefault()
+    touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    $('#viewport').setPointerCapture(event.pointerId)
+    if (touchPointers.size === 2) {
+      const [first, second] = touchPointers.values()
+      pinchDistance = distanceBetween(first, second)
+    } else {
+      state.dragStart = { x: event.clientX, y: event.clientY }
+    }
+  } else {
+    state.dragging = true
+    state.dragStart = { x: event.clientX - state.pan.x, y: event.clientY - state.pan.y }
+    $('#viewport').setPointerCapture(event.pointerId)
+  }
+  $('#viewport').classList.add('is-dragging')
+}, { passive: false })
+$('#viewport').addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch' && touchPointers.has(event.pointerId)) {
+    event.preventDefault()
+    touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (touchPointers.size === 1) {
+      const point = touchPointers.get(event.pointerId)
+      state.pan.x += point.x - state.dragStart.x
+      state.pan.y += point.y - state.dragStart.y
+      state.dragStart = point
+      applyTransform()
+    } else {
+      const [first, second] = touchPointers.values()
+      const distance = distanceBetween(first, second)
+      const focalPoint = centerBetween(first, second)
+      const rect = $('#viewport').getBoundingClientRect()
+      const focal = { x: focalPoint.x - rect.left, y: focalPoint.y - rect.top }
+      const previousScale = state.scale
+      const nextScale = Math.min(1.3, Math.max(0.2, previousScale * distance / (pinchDistance || distance)))
+      const worldX = (focal.x - state.pan.x) / previousScale
+      const worldY = (focal.y - state.pan.y) / previousScale
+      state.scale = nextScale
+      state.pan.x = focal.x - worldX * nextScale
+      state.pan.y = focal.y - worldY * nextScale
+      pinchDistance = distance
+      applyTransform()
+    }
+    return
+  }
+  if (state.dragging) {
+    state.pan = { x: event.clientX - state.dragStart.x, y: event.clientY - state.dragStart.y }
+    applyTransform()
+  }
+})
+;['pointerup', 'pointercancel'].forEach((name) => $('#viewport').addEventListener(name, (event) => {
+  if (event.pointerType === 'touch') touchPointers.delete(event.pointerId)
+  if (touchPointers.size < 2) pinchDistance = 0
+  if (touchPointers.size === 1) {
+    const [point] = touchPointers.values()
+    state.dragStart = point
+  }
+  if (!touchPointers.size) state.dragging = false
+  $('#viewport').classList.remove('is-dragging')
+}))
 
-$('#nodes').addEventListener('click', (event) => { const card = event.target.closest('[data-id]'); if (card) selectPerson(card.dataset.id) }); $('#detailPanel').addEventListener('click', (event) => { const link = event.target.closest('.relation-link'); if (link) selectPerson(link.dataset.id) }); $('#zoomIn').addEventListener('click', () => setZoom(state.scale + 0.1)); $('#zoomOut').addEventListener('click', () => setZoom(state.scale - 0.1)); $('#resetView').addEventListener('click', () => { state.scale = 1; state.pan = { x: 0, y: 0 }; render() }); $('#viewport').addEventListener('wheel', (event) => { event.preventDefault(); setZoom(state.scale + (event.deltaY < 0 ? 0.08 : -0.08), { x: event.offsetX, y: event.offsetY }) }, { passive: false }); $('#viewport').addEventListener('pointerdown', (event) => { if (event.target.closest('.person-card, .canvas-controls, .canvas-legend')) return; state.dragging = true; state.dragStart = { x: event.clientX - state.pan.x, y: event.clientY - state.pan.y }; $('#viewport').setPointerCapture(event.pointerId); $('#viewport').classList.add('is-dragging') }); $('#viewport').addEventListener('pointermove', (event) => { if (!state.dragging) return; state.pan = { x: event.clientX - state.dragStart.x, y: event.clientY - state.pan.y }; applyTransform() }); ['pointerup', 'pointercancel'].forEach((eventName) => $('#viewport').addEventListener(eventName, () => { state.dragging = false; $('#viewport').classList.remove('is-dragging') }))
-function escapeXml(value) { return String(value).replace(/[<>&'"]/g, (character) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[character])) }
-async function downloadTreePng() { const { positionsMap, maxDepth } = positions(); const width = layout.width; const height = layout.rows + maxDepth * layout.generationGap + 160; const cards = state.people.map((person) => { const position = positionsMap.get(person.id); const fill = person.fallecimiento ? '#f7f8f5' : '#ffffff'; const accent = person.genero === 'F' ? '#e5b2a2' : '#9fcab0'; return `<g transform="translate(${position.x - 95} ${position.y})"><rect width="190" height="154" rx="10" fill="${fill}" stroke="#e2e9e2"/><circle cx="36" cy="36" r="21" fill="${accent}"/><text x="36" y="40" text-anchor="middle" font-family="Manrope, sans-serif" font-size="10" font-weight="700" fill="#ffffff">${escapeXml(initials(person))}</text><text x="15" y="82" font-family="Manrope, sans-serif" font-size="13" font-weight="700" fill="#25343e">${escapeXml(fullName(person).slice(0, 24))}</text><text x="15" y="103" font-family="monospace" font-size="10" fill="#8a9990">${escapeXml(years(person))}</text><text x="165" y="137" text-anchor="end" font-family="Manrope, sans-serif" font-size="16" fill="#9caea2">→</text></g>` }).join(''); const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#fffefa"/><g>${connections(positionsMap)}</g>${cards}</svg>`; const image = new Image(); const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); image.onload = () => { const canvas = document.createElement('canvas'); const scale = 2; canvas.width = width * scale; canvas.height = height * scale; const context = canvas.getContext('2d'); context.scale(scale, scale); context.drawImage(image, 0, 0); URL.revokeObjectURL(svgUrl); canvas.toBlob((blob) => { if (!blob) return; const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) }, 'image/png') }; image.onerror = () => URL.revokeObjectURL(svgUrl); image.src = svgUrl }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const width = layout.width; const height = tree.offsetHeight; const styles = await fetch(`./styles.css?exportado=${Date.now()}`, { cache: 'no-store' }).then((response) => response.text()); const clone = tree.cloneNode(true); clone.style.transform = 'none'; clone.style.position = 'relative'; clone.style.width = `${width}px`; clone.style.height = `${height}px`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${width}px;height:${height}px;background:#fffefa"><xhtml:style><![CDATA[${styles}]]></xhtml:style>${clone.innerHTML}</xhtml:div></foreignObject></svg>`; const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); const image = new Image(); image.onload = () => { const canvas = document.createElement('canvas'); const scale = 2; canvas.width = width * scale; canvas.height = height * scale; const context = canvas.getContext('2d'); context.scale(scale, scale); context.drawImage(image, 0, 0); URL.revokeObjectURL(svgUrl); canvas.toBlob((blob) => { if (!blob) return; const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) }, 'image/png') }; image.onerror = () => URL.revokeObjectURL(svgUrl); image.src = svgUrl }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const width = layout.width; const height = tree.offsetHeight; const styles = (await fetch(`./styles.css?exportado=${Date.now()}`, { cache: 'no-store' }).then((response) => response.text())).replace(/@import[^;]+;/g, ''); const clone = tree.cloneNode(true); clone.style.transform = 'none'; clone.style.position = 'relative'; clone.style.width = `${width}px`; clone.style.height = `${height}px`; const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><xhtml:div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${width}px;height:${height}px;background:#fffefa"><xhtml:style><![CDATA[${styles}]]></xhtml:style>${clone.innerHTML}</xhtml:div></foreignObject></svg>`; const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); const image = new Image(); image.onload = () => { const canvas = document.createElement('canvas'); const scale = 2; canvas.width = width * scale; canvas.height = height * scale; const context = canvas.getContext('2d'); context.scale(scale, scale); context.drawImage(image, 0, 0); URL.revokeObjectURL(svgUrl); canvas.toBlob((blob) => { if (!blob) return; const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) }, 'image/png') }; image.onerror = () => URL.revokeObjectURL(svgUrl); image.src = svgUrl }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const exportTree = tree.cloneNode(true); const width = layout.width; const height = tree.offsetHeight; exportTree.style.position = 'absolute'; exportTree.style.left = '-100000px'; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; document.body.appendChild(exportTree); try { const canvas = await html2canvas(exportTree, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportTree.remove() } }
-async function loadFamilyRelations() { try { const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const data = await response.json(); if (Array.isArray(data)) throw new Error('Usa el formato personas, familias y parejas'); const people = data.personas; const families = data.familias; const couples = data.parejas; if (!Array.isArray(people) || !Array.isArray(families) || !Array.isArray(couples)) throw new Error('El JSON debe contener personas, familias y parejas'); const signature = JSON.stringify({ people, families, couples }); if (signature !== state.lastSignature) { state.people = people; state.families = families; state.couples = couples; state.lastSignature = signature; if (!getPerson(state.selectedId)) state.selectedId = null; render() } $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; $('#loadError').textContent = '' } catch (error) { $('#syncStatus').textContent = 'No se pudo cargar familia.json'; $('#loadError').innerHTML = `<strong>No se pudo leer familia.json.</strong><span>Revisa las secciones personas, familias y parejas de <b>familia.json</b>.</span>`; console.error(error) } }
-async function loadFamilyData() { try { const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' }); if (!response.ok) throw new Error(`HTTP ${response.status}`); const data = await response.json(); const people = data.personas; const families = data.familias; if (!Array.isArray(people) || !Array.isArray(families)) throw new Error('El JSON debe contener personas y familias'); const signature = JSON.stringify({ people, families }); if (signature !== state.lastSignature) { state.people = people; state.families = families; state.couples = []; state.lastSignature = signature; if (!getPerson(state.selectedId)) state.selectedId = null; render() } $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`; $('#loadError').textContent = '' } catch (error) { $('#syncStatus').textContent = 'No se pudo cargar familia.json'; $('#loadError').textContent = 'Revisa las secciones personas y familias de familia.json.'; console.error(error) } }
-$('#viewport').addEventListener('pointermove', (event) => { if (!state.dragging) return; state.pan.y = event.clientY - state.dragStart.y; applyTransform() }); loadFamilyData().then(centerOnMainPerson); setInterval(loadFamilyData, 2000)
-async function downloadTreePng() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportSvg = exportTree.querySelector('#connections'); const svgGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svgGroup.setAttribute('transform', `translate(${-minX} 0)`); while (exportSvg.firstChild) svgGroup.appendChild(exportSvg.firstChild); exportSvg.appendChild(svgGroup); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = `${margin - minX}px`; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${layout.width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportSvg.style.left = `${minX}px`; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `0 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
-async function downloadTreePng() { const tree = $('#treeCanvas'); const positionsMap = positions().positionsMap; const cardWidth = 150; const margin = 32; const minX = Math.min(...Array.from(positionsMap.values()).map(({ x }) => x - cardWidth / 2)); const maxX = Math.max(...Array.from(positionsMap.values()).map(({ x }) => x + cardWidth / 2)); const width = Math.ceil(maxX - minX + margin * 2); const height = tree.offsetHeight; const exportFrame = document.createElement('div'); const exportTree = tree.cloneNode(true); const exportSvg = exportTree.querySelector('#connections'); exportFrame.style.cssText = `position:absolute;left:-100000px;top:0;width:${width}px;height:${height}px;overflow:visible;background:#fffefa`; exportTree.style.position = 'absolute'; exportTree.style.left = `${margin - minX}px`; exportTree.style.top = '0'; exportTree.style.transform = 'none'; exportTree.style.width = `${layout.width}px`; exportTree.style.height = `${height}px`; exportTree.style.overflow = 'visible'; exportSvg.style.left = `${minX}px`; exportSvg.style.right = 'auto'; exportSvg.style.top = '0'; exportSvg.style.bottom = 'auto'; exportSvg.style.width = `${width}px`; exportSvg.style.height = `${height}px`; exportSvg.setAttribute('viewBox', `${minX} 0 ${width} ${height}`); exportFrame.appendChild(exportTree); document.body.appendChild(exportFrame); try { const canvas = await html2canvas(exportFrame, { backgroundColor: '#fffefa', scale: 2, width, height, windowWidth: width, windowHeight: height, useCORS: true, logging: false }); const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')); if (!blob) throw new Error('No se pudo generar el PNG'); const link = document.createElement('a'); link.download = 'arbol-familiar.png'; link.href = URL.createObjectURL(blob); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000) } catch (error) { console.error('No se pudo exportar el árbol', error) } finally { exportFrame.remove() } }
+loadFamily()
+setInterval(loadFamily, 2000)
+
+let printBackup = null
+window.addEventListener('beforeprint', () => {
+  const canvas = $('#treeCanvas')
+  const width = canvas.offsetWidth
+  const height = canvas.offsetHeight
+  const scale = Math.min(1, 1040 / width, 700 / height)
+  printBackup = { height: $('#viewport').style.height }
+  canvas.style.transition = 'none'
+  canvas.style.transform = `scale(${scale})`
+  $('#viewport').style.height = `${height * scale}px`
+  $('#viewport').style.width = `${width * scale}px`
+})
+window.addEventListener('afterprint', () => {
+  if (!printBackup) return
+  $('#viewport').style.height = printBackup.height
+  $('#viewport').style.width = ''
+  $('#treeCanvas').style.transition = ''
+  printBackup = null
+  applyTransform()
+})

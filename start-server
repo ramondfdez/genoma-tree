@@ -1,5 +1,27 @@
 #!/bin/zsh
 
 cd "${0:A:h}"
-open "http://127.0.0.1:8000/" >/dev/null 2>&1 &
-exec python3 -m http.server 8000 --bind 127.0.0.1
+
+for pid in ${(f)"$(lsof -tiTCP:8000 -sTCP:LISTEN 2>/dev/null)"}; do
+  command=$(ps -p "$pid" -o command= 2>/dev/null)
+  cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+  if [[ "$command" == *"server.py"* && "$cwd" == "$PWD" ]]; then
+    kill "$pid"
+  fi
+done
+
+python3 server.py &
+server_pid=$!
+trap 'kill "$server_pid" 2>/dev/null' EXIT INT TERM
+
+for attempt in {1..20}; do
+  if curl -fsS http://127.0.0.1:8000/ >/dev/null 2>&1; then
+    open "http://127.0.0.1:8000/?inicio=$(date +%s)" >/dev/null 2>&1 &
+    wait "$server_pid"
+    exit $?
+  fi
+  sleep 0.1
+done
+
+echo "No se pudo iniciar el servidor en http://127.0.0.1:8000/" >&2
+exit 1
