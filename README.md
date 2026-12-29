@@ -1,132 +1,188 @@
 # genoma.tree
 
-Árbol familiar interactivo construido con HTML, CSS y JavaScript vanilla. La aplicación carga la información genealógica desde `familia.json`, representa las relaciones en un lienzo navegable y permite explorar cada persona desde su tarjeta.
+🌳 A private family tree app for building, exploring, and preserving family history.
 
-La versión pública usa datos ficticios y está marcada como ejemplo.
+genoma.tree is a self-hosted genealogy application with a Go + SQLite backend and a
+lightweight vanilla JavaScript frontend. It can also run as a serverless Progressive
+Web App (PWA), storing data locally on the device.
 
-## Características
+The public demo uses fictional sample data. Never upload private family data to a
+public repository.
 
-- Visualización jerárquica de antepasados y descendientes.
-- Tarjetas con nombre, apellidos, fechas y rol familiar.
-- Conexiones SVG entre generaciones.
-- Arrastre para explorar y controles de zoom.
-- Panel de detalle al seleccionar una persona.
-- Documentos por persona (certificados de nacimiento, bautismo, matrimonio, defunción, militares, padrones…): desde la ficha, sección **Documentos**, se suben PDF o imágenes (máx. 25 MB). Se guardan en `data/documentos/<id>/` (ignorado por Git) y se referencian en la base de datos.
-- Alta de hermanos (y por tanto tíos o tíos abuelos) con el botón + del borde de cada tarjeta o desde la ficha.
-- Exportación del árbol a PNG.
-- Recarga automática de `familia.json` durante el desarrollo.
-- Publicación automática en GitHub Pages.
+## Screenshots
 
-## Servidor self-hosted
+### Desktop
 
-El backend es un único binario en Go con SQLite ([`backend/`](backend)). Gestiona sesiones, usuarios con roles (`admin`, `editor`, `lector`; los lectores no pueden modificar nada), el árbol y los documentos. Todo vive en un directorio de datos (`genoma.db` y `documentos/`), que es lo único que hay que respaldar.
+![genoma.tree desktop view](docs/screenshots/desktop.png)
 
-Solo `login.html` y los recursos estáticos son públicos; `familia.json`, `documentos/` y la API exigen sesión. Las sesiones duran 30 días, se guardan hasheadas en la base de datos, la cookie es `HttpOnly` + `SameSite=Strict`, y tras 5 intentos fallidos se bloquea la IP 5 minutos. Las contraseñas usan argon2id. En GitHub Pages no hay backend: `login.html` ofrece entrar con la sesión demo.
+### Mobile PWA
 
-```bash
-cd backend
-go run . crear-usuario <nombre> --rol admin   # contraseña por prompt
-go run . serve --data ../data --web ..        # http://127.0.0.1:8000
-```
+![genoma.tree mobile view](docs/screenshots/mobile.png)
 
-### Usuarios, roles y 2FA
+## Features
 
-- **Primer administrador:** no hay registro público. `./start-server` lo pide por terminal en el primer arranque; en otros casos usa `go run . primer-admin` o `crear-usuario <nombre> --rol admin` (Docker: `docker compose run --rm genoma-tree crear-usuario <nombre> --rol admin`). El resto de usuarios los crea ese admin desde **Mi cuenta**.
-- Roles: `admin` (gestiona usuarios y edita), `editor` (edita) y `lector` (solo consulta).
-- Cada usuario puede cambiar su contraseña y activar la verificación en dos pasos (TOTP + 10 códigos de recuperación) desde **Mi cuenta** (el botón «GT» de la cabecera).
-- Los administradores crean, desactivan, cambian de rol y borran usuarios, restablecen contraseñas o 2FA y consultan el registro de auditoría en esa misma página.
-- **Árboles separados por usuario:** al crear un usuario `admin` o `editor` se le crea su propio árbol vacío, que solo ve él. Desde **Mi cuenta → Mis árboles** se pueden crear más, renombrarlos, borrarlos y compartirlos con otros usuarios (solo lectura o edición). Un `admin` ve todos los árboles. Exportar/importar `.gtree` actúa sobre el árbol seleccionado y requiere ser su propietario (o admin). Si hay varios árboles, aparece un selector en la cabecera. Los documentos se guardan en `documentos/t<id>/`; las bases de datos antiguas se migran solas a un árbol «Mi familia» compartido con los usuarios existentes.
-- Si un administrador pierde el acceso: `go run . cambiar-contrasena <nombre>` y `go run . reset-2fa <nombre>` (o `docker compose run --rm genoma-tree ...`).
+- Interactive ancestor and descendant tree with SVG relationship lines.
+- Pan and zoom navigation, expandable branches, and responsive mobile layout.
+- Person cards with names, dates, relationships, birthplaces, notes, and
+  certification status.
+- Search by name, surname, or birthplace. Use the search button, `/`, or
+  `Ctrl/Cmd + K`.
+- Person detail panel with related people and attached documents.
+- Add and edit people, parents, and siblings.
+- Delete people with confirmation using the context menu or a mobile long press.
+- PDF and image documents stored with the relevant person.
+- `.gtree` backup and migration format containing tree data and documents.
+- Direct import of `familia.json` files.
+- PNG tree export.
+- Multiple trees with per-user access and sharing permissions.
+- Accounts, roles, password management, TOTP two-factor authentication, and
+  audit logging in self-hosted mode.
+- Installable PWA that works offline and requires no Android Studio.
 
-### Copias y modo sin servidor (.gtree)
+## Choose a deployment mode
 
-- **`.gtree`** es un zip sin cifrar con `gtree.json` y `documentos/…`. Sirve para mover datos entre el servidor y las apps locales.
-- También puedes importar directamente un `familia.json` (sin documentos). Con el árbol vacío aparecen «+ Añadir primera persona» y un enlace para importar.
-- Servidor: el propietario del árbol (o un admin) tiene **Exportar** e **Importar** en la cabecera (la importación *reemplaza* el árbol seleccionado y sus documentos).
-- Sin servidor (p. ej. la demo de GitHub Pages o la app Android): la web detecta que no hay API y guarda todo en el propio dispositivo (IndexedDB), con los mismos botones Exportar/Importar.
+| Mode | Best for | Storage |
+| --- | --- | --- |
+| Self-hosted server | Families or teams that need accounts, sharing, and central backups | Go + SQLite on your server |
+| Local PWA | Personal use without an exposed server | IndexedDB on the device |
 
-### Migrar desde el servidor Python anterior
+Both modes use the same `.gtree` import/export format, so data can be moved
+between them.
 
-```bash
-cd backend && go run . importar --data ../data \
-  --familia ../familia.local.json --usuarios ../usuarios.local.json --documentos ../documentos
-```
+## Self-hosted server
 
-Importa personas, familias, documentos y usuarios (como `admin`; conservan su contraseña, que pasa a argon2id en su primer login). Los datos van al primer árbol vacío del primer administrador; si no tiene ninguno vacío, se crea el árbol «Mi familia».
-
-### Docker
-
-```bash
-docker compose up -d --build
-docker compose run --rm genoma-tree crear-usuario <nombre> --rol admin
-```
-
-Escucha en `127.0.0.1:8000`; ponlo detrás de un reverse proxy con HTTPS y activa entonces `GT_TRUST_PROXY=1` y `GT_SECURE_COOKIES=1`. Los datos se guardan en `./data`.
-
-### Tests
-
-```bash
-cd backend && go test ./...
-```
-
-## Ejecutar en local
-
-Requisitos: Go 1.26+ y un navegador moderno.
+Requirements: Go 1.26+ and a modern browser.
 
 ```bash
 ./start-server
 ```
 
-El script compila el backend, lo inicia en `http://127.0.0.1:8000/` con los datos en `./data` y abre el navegador. Para detenerlo, pulsa `Ctrl+C`. La aplicación necesita servirse por HTTP porque carga `familia.json` mediante `fetch`.
+The script builds and starts the backend at `http://127.0.0.1:8000/`, using
+`./data` for the SQLite database and uploaded documents. Stop it with `Ctrl+C`.
 
-## Editar la familia
+To create the first administrator manually:
 
-Los datos viven en la base de datos del servidor (`data/genoma.db`). [`web/familia.json`](web/familia.json) contiene solo datos ficticios y sirve de ejemplo para la demo de GitHub Pages y como semilla del modo local. Su formato:
+```bash
+cd backend
+go run . crear-usuario <username> --rol admin
+go run . serve --data ../data --web ..
+```
 
-- `personas`: nodos individuales del árbol.
-- `familias`: relación entre padres e hijos.
+### Users, roles, and security
 
-Selecciona una persona en el árbol y pulsa **Añadir padre o madre** para abrir el formulario. El formulario permite guardar también el **lugar de nacimiento**, la fecha de fallecimiento y el estado de la certificación de nacimiento (`no_solicitado`, `en_proceso` o `solicitado`). Desde la ficha personal puedes pulsar **Editar datos** para actualizar una persona existente. El icono de cada tarjeta indica ese estado: cruz roja, indicador naranja o check verde. Al guardar, el servidor crea un identificador jerárquico o actualiza el registro correspondiente, actualiza `personas` y `familias`, y guarda los cambios en la base de datos SQLite del servidor (`data/genoma.db`, ignorada por Git para no publicar datos personales). `familia.json` solo se usa como ejemplo público en GitHub Pages. Los identificadores representan la posición jerárquica dentro del árbol. Después de guardar cambios, la aplicación los detecta automáticamente mientras está abierta. Los botones de flecha permiten desplegar y ocultar los padres de cada nodo; la opción de añadir padres solo aparece cuando aún no hay dos registrados. Los hermanos directos de la persona raíz se muestran junto a ella y las ramas superiores se centran sobre sus hijos para mantener una lectura natural.
+- `admin`: manage users, trees, permissions, and data.
+- `editor`: edit the trees they can access.
+- `lector`: read-only access.
+- Administrators create and manage additional users from **My account**.
+- Users can change their password and enable TOTP 2FA with recovery codes.
+- Sessions last 30 days and use hashed tokens with `HttpOnly` and
+  `SameSite=Strict` cookies.
+- Passwords use Argon2id.
+- Failed login attempts are rate-limited.
+- Audit events are available to administrators.
 
-No subas nunca `familia.local.json` ni datos personales a un repositorio público.
+Each administrator or editor receives a private tree. Owners can create
+additional trees and share them with other users as read-only or editable.
+Administrators can access every tree.
 
-## Publicar en GitHub Pages
+For a reverse-proxy deployment, terminate TLS at the proxy and set:
 
-El workflow [`deploy-pages.yml`](.github/workflows/deploy-pages.yml) se ejecuta en cada push a `main` y también se puede lanzar manualmente desde la pestaña **Actions**.
+```bash
+GT_TRUST_PROXY=1
+GT_SECURE_COOKIES=1
+```
 
-Para activarlo:
+### Docker
 
-1. Sube el repositorio a GitHub.
-2. En **Settings > Pages**, selecciona **GitHub Actions** como fuente de despliegue.
-3. Haz push a `main`.
-4. GitHub mostrará la URL publicada en la ejecución del workflow y en **Settings > Pages**.
+```bash
+docker compose up -d --build
+docker compose run --rm genoma-tree crear-usuario <username> --rol admin
+```
 
-El sitio no requiere compilación: Pages publica la carpeta [`web/`](web) tal cual (en modo local, con los datos de ejemplo).
+The service listens on `127.0.0.1:8000` and persists data in `./data`.
 
-## App en el móvil (PWA)
+## Backups and `.gtree` files
 
-La web es instalable como app, sin servidor y sin Android Studio. En el móvil (Chrome/Android), abre la URL de GitHub Pages, menú ⋮ → **Instalar aplicación** (en iPhone: Safari → Compartir → **Añadir a pantalla de inicio**). Funciona sin conexión y guarda los datos en el propio dispositivo; usa **Exportar/Importar** (`.gtree`) para copias de seguridad y para pasar datos entre dispositivos. Requiere HTTPS (Pages lo da).
+`.gtree` is an unencrypted ZIP archive containing:
 
-## Estructura
+```text
+gtree.json
+documentos/...
+```
+
+It is the recommended way to move or back up a tree together with its
+documents. Importing replaces the selected tree and its documents, so keep an
+additional backup before importing.
+
+- On the server, the tree owner or an administrator can use **Export** and
+  **Import**.
+- In local mode, the same actions are available in the header.
+- A `familia.json` file can be imported when starting with an empty tree, but
+  it does not contain documents.
+
+The server's complete persistent state is in `data/`. Back up both
+`data/genoma.db` and `data/documentos/` when using self-hosted mode.
+
+## Progressive Web App
+
+The static frontend can be installed without a server or Android Studio:
+
+1. Deploy the `web/` directory to GitHub Pages or another HTTPS host.
+2. Open the site on Android Chrome and choose **Install app**.
+3. On iPhone, use Safari → **Share** → **Add to Home Screen**.
+
+When no backend API is available, the app automatically switches to local mode
+and stores the tree in IndexedDB. Use `.gtree` export for backups and to move
+data between devices.
+
+## Migrating legacy data
+
+The backend includes a migration command for the previous Python-based storage:
+
+```bash
+cd backend
+go run . importar --data ../data \
+  --familia ../familia.local.json \
+  --usuarios ../usuarios.local.json \
+  --documentos ../documentos
+```
+
+Private legacy files are intentionally ignored by Git.
+
+## Development
+
+Run the backend tests with:
+
+```bash
+cd backend
+go test ./...
+```
+
+GitHub Pages deployment is handled by
+[`deploy-pages.yml`](.github/workflows/deploy-pages.yml) on every push to
+`main`. The workflow publishes [`web/`](web) without a build step.
+
+## Repository structure
 
 ```text
 .
-├── backend/            # servidor Go + SQLite (usuarios, árboles, documentos, .gtree)
-├── web/                # frontend estático (lo sirve el backend y lo publica Pages)
-│   ├── index.html      # árbol
-│   ├── login.html
-│   ├── cuenta.html     # cuenta, 2FA, árboles, usuarios y auditoría
-│   ├── familia.json    # datos de ejemplo
-│   ├── manifest.webmanifest, sw.js, icons/   # PWA instalable
-│   ├── css/
-│   └── js/             # app.js, store.js (datos), gtree.js (zip), login.js, cuenta.js
-├── data/               # datos del servidor (ignorado por Git)
+├── backend/                 # Go server, SQLite schema, auth, trees, and .gtree
+├── web/                     # Static frontend and PWA assets
+│   ├── index.html           # Tree view
+│   ├── login.html           # Sign-in
+│   ├── cuenta.html          # Account, users, trees, 2FA, and audit log
+│   ├── familia.json         # Fictional demo data
+│   ├── css/                 # Application styles
+│   └── js/                  # UI, storage, import/export, and auth modules
+├── docs/screenshots/        # Public README screenshots
+├── data/                    # Local server data; ignored by Git
 ├── Dockerfile
 ├── docker-compose.yml
-├── start-server
-└── .github/workflows/deploy-pages.yml
+└── start-server
 ```
 
-## Licencia
+## License and privacy
 
-El repositorio público contiene solo datos de ejemplo. Los datos familiares privados deben permanecer en `familia.local.json` y fuera de GitHub.
+The repository contains fictional demo data only. Keep private family data,
+`familia.local.json`, uploaded documents, and database files outside public
+version control.
