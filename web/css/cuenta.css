@@ -1,0 +1,21 @@
+body { margin: 0 }
+.account { max-width: 860px; margin: 28px auto; padding: 0 20px; display: grid; gap: 18px }
+.card { background: var(--cream); border: 1px solid var(--line); border-radius: 16px; padding: 22px }
+.card h1 { margin: 6px 0 2px; font-size: 24px }
+.card label { display: grid; gap: 6px; margin: 12px 0; font-size: 12px; color: var(--muted) }
+.card input, .card select { padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font: inherit; background: #fff }
+.card button, .top-actions button { padding: 9px 14px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 13px }
+.top-actions a { color: var(--muted); font-size: 13px; text-decoration: none }
+.muted { color: var(--muted); font-size: 13px }
+.msg { min-height: 16px; margin: 10px 0 0; font-size: 12px; color: #a55747 }
+.msg.ok { color: #3f7c55 }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle }
+td button { margin: 1px; padding: 4px 8px; font-size: 11px }
+.inline { display: flex; gap: 8px; flex-wrap: wrap }
+.tree-row { padding: 10px 0; border-bottom: 1px solid var(--line) }
+.tree-row button { margin-left: 6px; padding: 4px 8px; font-size: 11px }
+.members { margin: 8px 0; padding-left: 18px; font-size: 12px }
+.qr { width: 200px; height: 200px; image-rendering: pixelated }
+.codes { columns: 2; font: 13px 'DM Mono', monospace; background: #fff; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line) }
+code { font: 12px 'DM Mono', monospace; word-break: break-all }

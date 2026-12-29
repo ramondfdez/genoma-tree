@@ -192,3 +192,8 @@
 .marriage-details span { color: var(--navy); text-align: right }
 .marriage-fields { margin-top: 4px }
 .marriage-title { margin: 6px 0 -4px; color: var(--navy); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px }
+.data-actions { display: flex; gap: 8px }.data-actions[hidden] { display: none }.data-actions .button-secondary { padding: 6px 11px; border-radius: 9px; font: inherit; font-size: 12px; cursor: pointer }.avatar-button[hidden] { display: none }
+.empty-state { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; color: var(--muted) }.empty-state[hidden] { display: none }.empty-state h2 { margin: 0; color: var(--navy) }.empty-state p { margin: 0 }.empty-state .button-primary { padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 13px }
+.empty-import { color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline }.empty-import code { font: 11px 'DM Mono', monospace }
+
+.tree-select { max-width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, #d8d3c8); background: transparent; color: inherit; font: inherit; }

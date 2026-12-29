@@ -1,3 +1,10 @@
+const nativeFetch = window.fetch.bind(window)
+window.fetch = async (...args) => {
+  const response = await nativeFetch(...args)
+  if (response.status === 401) location.href = './login.html'
+  return response
+}
+let store
 const state = {
   people: [],
   families: [],
@@ -16,8 +23,8 @@ const $ = (selector) => document.querySelector(selector)
 const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', arrow: '→', download: '↓', up: '⌃', down: '⌄' }[name] || '')
 
 $('#app').innerHTML = `
-  <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><span class="avatar-button">GT</span></div></header>
-  <main class="workspace"><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1>Árbol Familiar <em>Díaz Fernández</em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><span class="data-actions" id="dataActions" hidden><button class="button-secondary" id="exportButton" title="Descargar una copia (.gtree)">Exportar</button><label class="button-secondary" id="importLabel" title="Reemplazar los datos con un .gtree o familia.json">Importar<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></span><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
+  <main class="workspace"><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
   <aside class="detail-panel" id="detailPanel"></aside><div class="load-error" id="loadError"></div>
   <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
@@ -294,14 +301,12 @@ const DOC_TYPES = { nacimiento: 'Nacimiento', bautismo: 'Bautismo', matrimonio: 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 function formatSize(bytes) { return bytes > 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB` }
 function documentsSection(person) {
-  const docs = (person.documentos || []).map((doc) => `<div class="doc-item"><span class="doc-type">${DOC_TYPES[doc.tipo] || 'Otro'}</span><a href="./documentos/${doc.archivo.split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener" title="${escapeHtml(doc.nombre)}">${escapeHtml(doc.nombre)}</a><small>${formatSize(doc.tamano || 0)}</small><button class="doc-delete" data-doc-id="${doc.id}" title="Eliminar documento">${icon('close')}</button></div>`).join('')
+  const docs = (person.documentos || []).map((doc) => `<div class="doc-item"><span class="doc-type">${DOC_TYPES[doc.tipo] || 'Otro'}</span><a href="${store.documentUrl(doc)}" data-archivo="${escapeHtml(doc.archivo)}" target="_blank" rel="noopener" title="${escapeHtml(doc.nombre)}">${escapeHtml(doc.nombre)}</a><small>${formatSize(doc.tamano || 0)}</small><button class="doc-delete" data-doc-id="${doc.id}" title="Eliminar documento">${icon('close')}</button></div>`).join('')
   const options = Object.entries(DOC_TYPES).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')
   return `<div class="documents"><span class="relation-title">DOCUMENTOS</span>${docs || '<span class="empty-relation">Sin documentos</span>'}<div class="doc-upload"><select id="docType">${options}</select><label class="doc-upload-button">${icon('plus')} Subir<input type="file" id="docFile" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.tif,.tiff,.txt" hidden></label></div><p class="form-error" id="docError"></p></div>`
 }
-async function sendDocumentRequest(url, options) {
-  const response = await fetch(url, options)
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error || 'No se pudo completar la operación')
+async function sendDocumentRequest(action) {
+  await action()
   await loadFamily()
 }
 async function uploadDocument(person, input) {
@@ -309,8 +314,7 @@ async function uploadDocument(person, input) {
   if (!file) return
   try {
     if (file.size > 25 * 1024 * 1024) throw new Error('El archivo supera los 25 MB')
-    const query = new URLSearchParams({ personId: person.id, tipo: $('#docType').value, nombre: file.name })
-    await sendDocumentRequest(`./api/documentos?${query}`, { method: 'POST', body: file })
+    await sendDocumentRequest(() => store.addDocument(person.id, $('#docType').value, file))
   } catch (error) {
     $('#docError').textContent = error.message
   }
@@ -318,7 +322,7 @@ async function uploadDocument(person, input) {
 async function deleteDocument(person, docId) {
   if (!confirm('¿Eliminar este documento? Se borrará también el archivo.')) return
   try {
-    await sendDocumentRequest(`./api/documentos?${new URLSearchParams({ personId: person.id, docId })}`, { method: 'DELETE' })
+    await sendDocumentRequest(() => store.removeDocument(person.id, docId))
   } catch (error) {
     $('#docError').textContent = error.message
   }
@@ -364,9 +368,7 @@ function setZoom(next, focal = { x: $('#viewport').clientWidth / 2, y: 280 }) {
 
 async function loadFamily() {
   try {
-    const response = await fetch(`./familia.json?actualizado=${Date.now()}`, { cache: 'no-store' })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const data = await response.json()
+    const data = await store.load()
     if (!Array.isArray(data.personas) || !Array.isArray(data.familias)) throw new Error('El JSON debe contener personas y familias')
     const signature = JSON.stringify(data)
     if (signature !== state.lastSignature) {
@@ -375,12 +377,13 @@ async function loadFamily() {
       state.lastSignature = signature
       if (!getPerson(state.selectedId)) state.selectedId = null
       render()
+      $('#emptyState').hidden = state.people.length > 0
       if (!state.pan.x && !state.pan.y) fitView()
     }
-    $('#syncStatus').textContent = `familia.json · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+    $('#syncStatus').textContent = `${store.mode === 'local' ? 'Local · este dispositivo' : 'Servidor'} · ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
     $('#loadError').textContent = ''
   } catch (error) {
-    $('#syncStatus').textContent = 'No se pudo cargar familia.json'
+    $('#syncStatus').textContent = 'No se pudo cargar la familia'
     $('#loadError').textContent = error.message
     console.error(error)
   }
@@ -399,6 +402,21 @@ function openParentForm(child) {
   $('#parentModal').classList.add('open')
   $('#parentModal').setAttribute('aria-hidden', 'false')
   $('#parentForm').querySelector('input').focus()
+}
+function openRootForm() {
+  const form = $('#parentForm')
+  $('#marriageFields').hidden = true
+  form.reset()
+  form.dataset.mode = 'root'
+  delete form.dataset.childId
+  delete form.dataset.personId
+  $('#parentFormTitle').textContent = 'Primera persona del árbol'
+  $('#parentFormHelp').textContent = 'Empieza por ti (o por quien sea el centro del árbol). Después podrás añadir padres y hermanos desde su tarjeta.'
+  $('#parentSubmit').textContent = 'Crear'
+  $('#parentFormError').textContent = ''
+  $('#parentModal').classList.add('open')
+  $('#parentModal').setAttribute('aria-hidden', 'false')
+  form.elements.nombre.focus()
 }
 function openSiblingForm(person) {
   const form = $('#parentForm')
@@ -450,20 +468,22 @@ async function saveParent(event) {
   try {
     const isEdit = form.dataset.mode === 'edit'
     const isSibling = form.dataset.mode === 'sibling'
-    const payload = isEdit
+    const isRoot = form.dataset.mode === 'root'
+    const payload = isRoot
+      ? { root: { ...data, fallecimiento: data.fallecimiento || null } }
+      : isEdit
       ? { personId: form.dataset.personId, person: data }
       : isSibling
         ? { siblingId: form.dataset.siblingId, person: { ...data, fallecimiento: data.fallecimiento || null, rol: data.genero === 'F' ? 'hermana' : 'hermano' } }
         : { childId: form.dataset.childId, parent: { ...data, fallecimiento: data.fallecimiento || null, rol: data.genero === 'F' ? 'madre' : 'padre' } }
-    const response = await fetch('./api/familia', { method: isEdit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-    if (!response.ok) throw new Error((await response.json()).error || 'No se pudieron guardar los datos')
+    await store.saveTree(isEdit ? 'PUT' : 'POST', payload)
     if (isSibling) {
       const group = [form.dataset.siblingId, ...siblingsOf(form.dataset.siblingId)]
       group.forEach((id) => state.siblingsOpen.add(id))
     }
     closeParentForm()
     await loadFamily()
-    selectPerson(isEdit ? form.dataset.personId : isSibling ? form.dataset.siblingId : form.dataset.childId)
+    selectPerson(isRoot ? '1' : isEdit ? form.dataset.personId : isSibling ? form.dataset.siblingId : form.dataset.childId)
   } catch (error) {
     $('#parentFormError').textContent = error.message
   }
@@ -479,7 +499,14 @@ $('#nodes').addEventListener('click', (event) => {
   const card = event.target.closest('.person-card')
   if (card) selectPerson(card.dataset.id)
 })
-$('#detailPanel').addEventListener('click', (event) => { const link = event.target.closest('.relation-link'); if (link) selectPerson(link.dataset.id) })
+$('#detailPanel').addEventListener('click', (event) => {
+  const docLink = event.target.closest('.doc-item a')
+  if (docLink && store.mode === 'local') {
+    event.preventDefault()
+    const doc = getPerson(state.selectedId)?.documentos?.find((d) => d.archivo === docLink.dataset.archivo)
+    if (doc) store.openDocument(doc).catch((error) => { $('#docError').textContent = error.message })
+    return
+  } const link = event.target.closest('.relation-link'); if (link) selectPerson(link.dataset.id) })
 $('#parentForm').addEventListener('submit', saveParent)
 $('#closeParentModal').addEventListener('click', closeParentForm)
 $('#cancelParent').addEventListener('click', closeParentForm)
@@ -565,8 +592,31 @@ $('#viewport').addEventListener('pointermove', (event) => {
   $('#viewport').classList.remove('is-dragging')
 }))
 
-loadFamily()
-setInterval(loadFamily, 2000)
+$('#emptyStart').addEventListener('click', openRootForm)
+$('#exportButton').addEventListener('click', () => store.exportFile().catch((error) => alert(error.message)))
+for (const selector of ['#importInput', '#emptyImportInput']) $(selector).addEventListener('change', async (event) => {
+  const [file] = event.target.files
+  event.target.value = ''
+  if (!file || (state.people.length && !confirm('Esto REEMPLAZARÁ todos los datos actuales (personas, familias y documentos) por los del archivo. ¿Continuar?'))) return
+  try { await store.importFile(file); state.lastSignature = ''; await loadFamily() } catch (error) { alert(error.message) }
+})
+GTStore.create().then((created) => {
+  store = created
+  $('#accountLink').hidden = store.mode !== 'http'
+  const [, prefix = 'Árbol ', rest = store.treeName] = store.treeName.match(/^(Árbol (?:de )?)(.+)$/i) || []
+  $('#treeTitle span').textContent = prefix
+  $('#treeTitle em').textContent = rest
+  document.title = `${store.treeName} · genoma.tree`
+  if (store.trees.length > 1) {
+    const select = $('#treeSelect')
+    select.hidden = false
+    for (const tree of store.trees) select.append(new Option(tree.nombre, tree.id, false, tree.id === store.current.id))
+    select.addEventListener('change', () => { store.setTree(select.value); location.reload() })
+  }
+  $('#dataActions').hidden = !store.canTransfer
+  loadFamily()
+  if (store.polls) setInterval(loadFamily, 2000)
+})
 
 let printBackup = null
 window.addEventListener('beforeprint', () => {

@@ -1,0 +1,12 @@
+services:
+  genoma-tree:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      # Actívalo cuando uses un reverse proxy con HTTPS delante
+      GT_TRUST_PROXY: "0"
+      GT_SECURE_COOKIES: "0"

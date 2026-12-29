@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#263c4a" />
+    <title>genoma.tree · Iniciar sesión</title>
+    <link rel="stylesheet" href="css/styles.css?v=23" />
+    <link rel="stylesheet" href="css/login.css?v=23" />
+  </head>
+  <body class="login-page">
+    <aside class="login-hero" aria-hidden="true">
+      <div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div>
+      <svg class="login-tree" viewBox="0 0 320 240" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M160 52V80M160 80H80M160 80H240M80 80V112M240 80V112M80 112H40M80 112H120M240 112H200M240 112H280M40 112V148M120 112V148M200 112V148M280 112V148" />
+        <rect x="130" y="24" width="60" height="28" rx="8" class="node-main" />
+        <rect x="50" y="112" width="60" height="0" /><rect x="10" y="148" width="60" height="28" rx="8" />
+        <rect x="90" y="148" width="60" height="28" rx="8" /><rect x="170" y="148" width="60" height="28" rx="8" />
+        <rect x="250" y="148" width="60" height="28" rx="8" />
+        <rect x="50" y="52" width="60" height="28" rx="8" /><rect x="210" y="52" width="60" height="28" rx="8" />
+      </svg>
+      <div>
+        <h2>La historia de tu familia, en un solo lugar.</h2>
+        <p>Árbol, fechas y documentos privados, solo para quienes la forman.</p>
+      </div>
+    </aside>
+    <main class="login-panel">
+      <form class="login-form" id="loginForm" novalidate>
+        <div class="brand login-brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div>
+        <p class="eyebrow">ACCESO FAMILIAR</p>
+        <h1>Bienvenido</h1>
+        <p class="login-lead">Inicia sesión para explorar el árbol familiar.</p>
+        <label>Usuario<input name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label>
+        <label>Contraseña
+          <span class="password-field"><input name="contrasena" id="password" type="password" required autocomplete="current-password"><button type="button" id="togglePassword" aria-label="Mostrar contraseña">Mostrar</button></span>
+        </label>
+        <label id="codeField" hidden>Código de verificación
+          <input name="codigo" id="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" placeholder="123456 o código de recuperación">
+        </label>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button class="button-primary login-submit" id="loginSubmit" type="submit">Entrar</button>
+        <a class="button-secondary login-demo" id="demoLink" href="./" hidden>Entrar con sesión demo</a>
+      </form>
+    </main>
+    <script src="js/login.js?v=23"></script>
+  </body>
+</html>

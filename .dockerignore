@@ -1,0 +1,6 @@
+.git
+data
+documentos
+*.local*
+backend/genoma-tree
+node_modules

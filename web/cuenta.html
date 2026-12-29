@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mi cuenta · genoma.tree</title>
+    <link rel="stylesheet" href="css/styles.css?v=23" />
+    <link rel="stylesheet" href="css/cuenta.css?v=23" />
+  </head>
+  <body>
+    <header class="topbar"><a class="brand" href="./"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></a><div class="top-actions"><a href="./">← Volver al árbol</a><button class="button-secondary" id="logout">Cerrar sesión</button></div></header>
+    <main class="account">
+      <section class="card"><p class="eyebrow">MI CUENTA</p><h1 id="who">…</h1><p class="muted" id="roleInfo"></p></section>
+      <section class="card"><p class="eyebrow">CONTRASEÑA</p>
+        <form id="pwForm"><label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label><label>Nueva contraseña (mín. 10 caracteres)<input type="password" name="nueva" autocomplete="new-password" minlength="10" required></label><button class="button-primary">Cambiar contraseña</button><p class="msg" id="pwMsg"></p></form>
+      </section>
+      <section class="card"><p class="eyebrow">VERIFICACIÓN EN DOS PASOS</p><div id="tfa"></div></section>
+      <section class="card" id="trees"><p class="eyebrow">MIS ÁRBOLES</p>
+        <div id="treeList"></div>
+        <form id="newTree" class="inline"><input name="nombre" placeholder="Nombre del nuevo árbol" required maxlength="80"><button class="button-primary">Crear árbol</button></form>
+        <p class="msg" id="treeMsg"></p>
+      </section>
+      <section class="card" id="adminUsers" hidden><p class="eyebrow">USUARIOS</p>
+        <p class="muted">Cada usuario editor o admin recibe su propio árbol vacío; los árboles se comparten desde «Mis árboles».</p>
+        <table><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>2FA</th><th></th></tr></thead><tbody id="userRows"></tbody></table>
+        <form id="newUser" class="inline"><input name="usuario" placeholder="Nuevo usuario" required maxlength="40"><input name="contrasena" type="password" placeholder="Contraseña (mín. 10)" minlength="10" required autocomplete="new-password"><select name="rol"><option value="lector">lector</option><option value="editor">editor</option><option value="admin">admin</option></select><button class="button-primary">Crear</button></form>
+        <p class="msg" id="userMsg"></p>
+      </section>
+      <section class="card" id="adminAudit" hidden><p class="eyebrow">AUDITORÍA</p><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead><tbody id="auditRows"></tbody></table></section>
+    </main>
+    <script src="js/cuenta.js?v=23"></script>
+  </body>
+</html>

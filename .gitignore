@@ -11,7 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
-familia.local.json
+*.local.json
 
 # Editor directories and files
 .vscode/*
@@ -24,10 +24,13 @@ familia.local.json
 *.sln
 *.sw?
 
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
 
 # Documentos privados subidos desde la app
 documentos/
+
+# Datos del servidor self-hosted y binarios
+data/
+backend/genoma-tree
+
+# Copias de seguridad del árbol (datos personales)
+*.gtree

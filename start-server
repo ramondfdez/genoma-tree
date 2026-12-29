@@ -4,13 +4,14 @@ cd "${0:A:h}"
 
 for pid in ${(f)"$(lsof -tiTCP:8000 -sTCP:LISTEN 2>/dev/null)"}; do
   command=$(ps -p "$pid" -o command= 2>/dev/null)
-  cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
-  if [[ "$command" == *"server.py"* && "$cwd" == "$PWD" ]]; then
+  if [[ "$command" == *"genoma-tree"* ]]; then
     kill "$pid"
   fi
 done
 
-python3 server.py &
+(cd backend && go build -o genoma-tree .) || exit 1
+[[ -t 0 ]] && ./backend/genoma-tree primer-admin --data ./data
+./backend/genoma-tree serve --data ./data --web ./web &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null' EXIT INT TERM
 
