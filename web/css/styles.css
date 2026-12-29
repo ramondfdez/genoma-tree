@@ -197,3 +197,24 @@
 .empty-import { color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline }.empty-import code { font: 11px 'DM Mono', monospace }
 
 .tree-select { max-width: 200px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, #d8d3c8); background: transparent; color: inherit; font: inherit; }
+
+.demo-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid #f0d9a8; border-radius: 10px; color: #6b5420; background: #fff8e6; font-size: 14px }
+.demo-banner[hidden] { display: none }
+.demo-banner .button-primary { flex: none; white-space: nowrap }
+
+/* Móvil / PWA instalada */
+html { -webkit-text-size-adjust: 100% }
+body { overflow-x: hidden }
+.topbar { padding-left: max(5.5vw, env(safe-area-inset-left)); padding-right: max(5.5vw, env(safe-area-inset-right)); padding-top: env(safe-area-inset-top); height: auto; min-height: 72px }
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+  .status { display: none }
+  .top-actions .button-secondary { padding: 7px 12px; font-size: 13px }
+  .tree-select { max-width: 150px }
+  .demo-banner { flex-direction: column; align-items: stretch; font-size: 13px }
+  .tree-heading-title { flex-wrap: wrap; gap: 4px 10px }
+  .detail-panel { width: 100vw; height: 100dvh; padding: 64px 20px calc(24px + env(safe-area-inset-bottom)); border-left: 0 }
+  .parent-form { max-height: 92dvh; overflow-y: auto }
+  .canvas-viewport { touch-action: none }
+}

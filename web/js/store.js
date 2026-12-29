@@ -107,8 +107,21 @@
         const seed = await fetch('./familia.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)
         tree = { personas: seed?.personas || [], familias: seed?.familias || [] }
         await idb.put('meta', 'tree', tree)
+        if (tree.personas.length) await idb.put('meta', 'demo', true)
       }
       return tree
+    }
+    async isDemo() {
+      if (await idb.get('meta', 'demo')) return true
+      // Instalaciones previas al indicador: el árbol sin tocar coincide con el de ejemplo.
+      const seed = await fetch('./familia.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      const tree = await this.tree()
+      return Boolean(seed?.personas?.length) && JSON.stringify(tree.personas) === JSON.stringify(seed.personas)
+    }
+    async clear() {
+      await idb.clear('docs')
+      await idb.put('meta', 'tree', { personas: [], familias: [] })
+      await idb.del('meta', 'demo')
     }
     async load() { return structuredClone(await this.tree()) }
     async saveTree(method, payload) {
@@ -229,6 +242,7 @@
       await idb.clear('docs')
       for (const [name, blob] of blobs) await idb.put('docs', name, blob)
       await idb.put('meta', 'tree', { personas: manifest.personas, familias: manifest.familias })
+      await idb.del('meta', 'demo')
     }
   }
 

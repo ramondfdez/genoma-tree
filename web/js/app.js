@@ -24,7 +24,7 @@ const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', a
 
 $('#app').innerHTML = `
   <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><span class="status"><i></i><span id="syncStatus">Cargando familia</span></span><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><span class="data-actions" id="dataActions" hidden><button class="button-secondary" id="exportButton" title="Descargar una copia (.gtree)">Exportar</button><label class="button-secondary" id="importLabel" title="Reemplazar los datos con un .gtree o familia.json">Importar<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></span><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
-  <main class="workspace"><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
+  <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span>Estás viendo un <b>árbol de ejemplo</b>. Bórralo para empezar el tuyo.</span><button class="button-primary" id="demoClear" type="button">Borrar ejemplo y empezar</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
   <aside class="detail-panel" id="detailPanel"></aside><div class="load-error" id="loadError"></div>
   <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
@@ -344,10 +344,13 @@ function fitView() {
   const canvas = $('#treeCanvas')
   const padding = 36
   const scale = Math.min(1.15, (viewport.clientWidth - padding * 2) / canvas.offsetWidth, (viewport.clientHeight - padding * 2) / canvas.offsetHeight)
-  state.scale = Math.max(0.2, scale)
+  // En pantallas estrechas no se encoge hasta ilegible: se mantiene un zoom mínimo y se centra en la persona principal.
+  const narrow = viewport.clientWidth < 720
+  state.scale = Math.max(narrow ? 0.65 : 0.2, scale)
   state.pan = { x: (viewport.clientWidth - canvas.offsetWidth * state.scale) / 2, y: (viewport.clientHeight - canvas.offsetHeight * state.scale) / 2 }
   $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`
   applyTransform()
+  if (narrow && state.scale > scale) centerOnMainPerson()
 }
 function focusPerson(id, targetY = 180) {
   const position = positions().positionsMap.get(id)
@@ -593,6 +596,10 @@ $('#viewport').addEventListener('pointermove', (event) => {
 }))
 
 $('#emptyStart').addEventListener('click', openRootForm)
+$('#demoClear').addEventListener('click', async () => {
+  if (!confirm('Se borrará el árbol de ejemplo de este dispositivo. ¿Continuar?')) return
+  try { await store.clear(); $('#demoBanner').hidden = true; state.lastSignature = ''; await loadFamily() } catch (error) { alert(error.message) }
+})
 $('#exportButton').addEventListener('click', () => store.exportFile().catch((error) => alert(error.message)))
 for (const selector of ['#importInput', '#emptyImportInput']) $(selector).addEventListener('change', async (event) => {
   const [file] = event.target.files
@@ -600,7 +607,7 @@ for (const selector of ['#importInput', '#emptyImportInput']) $(selector).addEve
   if (!file || (state.people.length && !confirm('Esto REEMPLAZARÁ todos los datos actuales (personas, familias y documentos) por los del archivo. ¿Continuar?'))) return
   try { await store.importFile(file); state.lastSignature = ''; await loadFamily() } catch (error) { alert(error.message) }
 })
-GTStore.create().then((created) => {
+GTStore.create().then(async (created) => {
   store = created
   $('#accountLink').hidden = store.mode !== 'http'
   const [, prefix = 'Árbol ', rest = store.treeName] = store.treeName.match(/^(Árbol (?:de )?)(.+)$/i) || []
@@ -614,6 +621,7 @@ GTStore.create().then((created) => {
     select.addEventListener('change', () => { store.setTree(select.value); location.reload() })
   }
   $('#dataActions').hidden = !store.canTransfer
+  if (store.mode === 'local' && (await store.isDemo())) $('#demoBanner').hidden = false
   loadFamily()
   if (store.polls) setInterval(loadFamily, 2000)
 })
