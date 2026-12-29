@@ -1,3 +1,9 @@
+const MIME = { '.pdf': 'application/pdf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.txt': 'text/plain' }
+// Los blobs sin tipo se abren como texto en el navegador; se les fuerza el MIME según la extensión.
+function typedBlob(blob, name) {
+  const type = MIME[(String(name).match(/\.[^.]+$/) || [''])[0].toLowerCase()]
+  return type && blob.type !== type ? new Blob([blob], { type }) : blob
+}
 // Capa de datos: HttpStore (servidor self-hosted) o LocalStore (IndexedDB, sin servidor).
 ;(() => {
   const PERSON_FIELDS = ['nombre', 'apellidos', 'genero', 'nacimiento', 'fallecimiento', 'lugarNacimiento', 'certificadoNacimiento', 'notas']
@@ -217,7 +223,7 @@
     async openDocument(doc) {
       const blob = await idb.get('docs', doc.archivo)
       if (!blob) throw new Error('El archivo no está en este dispositivo')
-      window.open(URL.createObjectURL(blob), '_blank')
+      window.open(URL.createObjectURL(typedBlob(blob, doc.archivo)), '_blank')
     }
     async exportFile() {
       const tree = await this.tree()
@@ -251,7 +257,7 @@
           const entry = entries.get(`documentos/${doc.archivo}`)
           const ext = (String(doc.archivo).match(/\.[^.]+$/) || [''])[0].toLowerCase()
           if (!entry || !DOC_EXT.includes(ext) || String(doc.archivo).includes('..') || String(doc.archivo).startsWith('/')) continue
-          blobs.set(doc.archivo, new Blob([await entry()]))
+          blobs.set(doc.archivo, typedBlob(new Blob([await entry()]), doc.archivo))
           kept.push({ id: doc.id, tipo: DOC_TYPES.includes(doc.tipo) ? doc.tipo : 'otro', nombre: doc.nombre, archivo: doc.archivo, tamano: blobs.get(doc.archivo).size })
         }
         if (kept.length) person.documentos = kept; else delete person.documentos
