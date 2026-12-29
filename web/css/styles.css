@@ -218,3 +218,26 @@ body { overflow-x: hidden }
   .parent-form { max-height: 92dvh; overflow-y: auto }
   .canvas-viewport { touch-action: none }
 }
+
+/* Móvil: el árbol ocupa toda la pantalla; cabecera mínima y título flotante sobre el lienzo. */
+@media (max-width: 720px) {
+  body { height: 100dvh; overflow: hidden }
+  .topbar { flex-wrap: nowrap; height: calc(48px + env(safe-area-inset-top)); min-height: 0; padding: env(safe-area-inset-top) 10px 0 12px }
+  .brand { gap: 0; font-size: 0 }
+  .brand-mark { width: 30px; height: 30px; font-size: 18px }
+  .top-actions { flex-wrap: nowrap; gap: 6px }
+  .data-actions { gap: 6px }
+  .data-actions .button-secondary, .top-actions .button-secondary { padding: 5px 10px; font-size: 12px }
+  .workspace { width: 100%; padding: 0 }
+  .tree-panel { position: relative; border: 0; border-radius: 0; box-shadow: none }
+  .tree-heading { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5; min-height: 0; width: auto; padding: 6px 12px; gap: 0; flex-direction: row; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,254,250,.92); pointer-events: none }
+  .tree-heading-title { flex-wrap: nowrap; gap: 10px; min-width: 0 }
+  .tree-heading-title h1 { font-size: 17px; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .tree-count { font-size: 10px; white-space: nowrap }
+  .tree-heading-info { display: none }
+  .canvas-viewport { height: calc(100dvh - 48px - env(safe-area-inset-top)); min-height: 0 }
+  .canvas-controls { bottom: calc(14px + env(safe-area-inset-bottom)) }
+  .demo-banner { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 8; margin: 0; box-shadow: 0 8px 24px rgba(39,61,55,.18) }
+  .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: calc(112px + env(safe-area-inset-bottom)) }
+  .empty-state { padding: 0 24px }
+}
