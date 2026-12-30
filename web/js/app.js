@@ -26,7 +26,7 @@ const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', a
 $('#app').innerHTML = `
   <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><button class="icon-button" id="searchButton" type="button" title="Buscar persona (/)" aria-label="Buscar persona"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><div class="menu-wrap"><button class="icon-button" id="dataButton" type="button" title="Exportar e importar" aria-label="Exportar e importar" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button><div class="data-menu" id="dataMenu" hidden><button type="button" id="exportImageButton">Descargar imagen (PNG)</button><span class="menu-sep" data-transfer></span><button type="button" id="exportButton" data-transfer title="Copia completa con documentos (.gtree)">Exportar copia (.gtree)</button><label id="importLabel" data-transfer title="Reemplazar los datos con un .gtree o familia.json">Importar copia<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></div></div><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
   <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span class="demo-tag">EJEMPLO</span><span class="demo-text">Este es un árbol de muestra. Bórralo para empezar el tuyo.</span><button class="demo-clear" id="demoClear" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Empezar desde cero</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomIn" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="zoomOut" title="Alejar" aria-label="Alejar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button id="resetView" title="Encuadrar el árbol" aria-label="Encuadrar el árbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button><span id="zoomLabel" hidden></span></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div></div></section></main>
-  <aside class="detail-panel" id="detailPanel"></aside><div class="search-panel" id="searchPanel" hidden><input id="searchInput" type="search" placeholder="Buscar persona o lugar…" autocomplete="off" aria-label="Buscar persona"><ul id="searchResults"></ul></div><div class="person-menu" id="personMenu" hidden><button type="button" data-action="open">Ver ficha</button><button type="button" data-action="edit">Editar datos</button><button type="button" data-action="delete" class="danger">Borrar persona</button></div><div class="load-error" id="loadError"></div>
+  <aside class="detail-panel" id="detailPanel"></aside><div class="search-panel" id="searchPanel" hidden><input id="searchInput" type="search" placeholder="Buscar persona o lugar…" autocomplete="off" aria-label="Buscar persona"><ul id="searchResults"></ul></div><div class="person-menu" id="personMenu" role="menu" hidden></div><div class="load-error" id="loadError"></div>
   <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
 
@@ -272,23 +272,19 @@ function render() {
       : state.expanded.has(person.id)
         ? `<button class="expand-node collapse-node" data-collapse-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Ocultar padres de ${fullName(person)}" aria-label="Ocultar padres de ${fullName(person)}">${icon('up')}</button>`
         : ''
-    const addButton = !hiddenParents && (ancestorDistance(person.id) !== null || isAncestorSibling(person.id)) && familyParents(person.id).length < 2 ? `<button class="add-parent-node" data-child-id="${person.id}" style="left:${position.x - 10}px;top:${position.y - 32}px" title="Añadir padre o madre de ${fullName(person)}" aria-label="Añadir padre o madre de ${fullName(person)}">${icon('plus')}</button>` : ''
     const siblingCount = siblingsOf(person.id).length
     const toggleable = siblingCount > 0 && person.id !== rootPerson()?.id && ancestorDistance(person.id) !== null
     const siblingsOpen = state.siblingsOpen.has(person.id)
     const certificate = certificateStatus(person)
-    const rightNeighbor = displayedPeople.some((other) => { const o = positionsMap.get(other.id); return o && o.y === position.y && Math.abs(o.x - position.x - CARD.slot) < 1 })
-    const siblingToggle = toggleable
-      ? `<button class="sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x - CARD.width / 2 + 6}px;top:${position.y + CARD.height}px" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s) de ${fullName(person)}" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}"><i>↔</i>${siblingsOpen ? '×' : siblingCount}</button>`
-      : ''
-    const siblingButton = rightNeighbor ? '' : `<span class="card-add add-sibling" role="button" data-sibling-id="${person.id}" title="Añadir hermano/a de ${fullName(person)}" aria-label="Añadir hermano/a de ${fullName(person)}"></span>`
-    const childButton = `<span class="card-add add-child" role="button" data-child-of="${person.id}" title="Añadir hijo/a de ${fullName(person)}" aria-label="Añadir hijo/a de ${fullName(person)}"></span>`
     const hiddenChildren = familyChildren(person.id).filter((childId) => !displayedPeople.some((candidate) => candidate.id === childId)).length
     const childrenOpen = state.childrenOpen.has(person.id)
-    const childrenToggle = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
-      ? `<button class="children-toggle ${childrenOpen ? 'is-open' : ''}" data-children-id="${person.id}" style="left:${position.x}px;top:${position.y + CARD.height}px" title="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}" aria-label="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}"><i>↓</i>${childrenOpen ? '×' : hiddenChildren}</button>`
-      : ''
-    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${siblingButton}${childButton}${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${childrenToggle}${expandButton}${addButton}`
+    const showChildren = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
+    const reveal = []
+    if (toggleable) reveal.push(`<button class="sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}"><i>↔</i>${siblingsOpen ? '×' : siblingCount}</button>`)
+    if (showChildren) reveal.push(`<button class="children-toggle ${childrenOpen ? 'is-open' : ''}" data-children-id="${person.id}" title="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos" aria-label="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}"><i>↓</i>${childrenOpen ? '×' : hiddenChildren}</button>`)
+    const revealBar = reveal.length ? `<div class="card-reveal" style="left:${position.x - CARD.width / 2 + 8}px;top:${position.y + CARD.height}px">${reveal.join('')}</div>` : ''
+    const plusButton = `<button class="card-plus" data-menu-id="${person.id}" style="left:${position.x + CARD.width / 2 - 18}px;top:${position.y + CARD.height}px" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu"></button>`
+    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${revealBar}${plusButton}${expandButton}`
   }).join('')
   document.querySelectorAll('.expand-node').forEach((button) => {
     const activate = (event) => {
@@ -344,11 +340,12 @@ function renderDetails() {
   const marriageDetails = union && (union.family.matrimonio || union.family.lugarMatrimonio || union.spouse) ? `<div class="marriage-details"><div><strong>Matrimonio</strong><span>${union.family.matrimonio ? fullDate(union.family.matrimonio) : 'Fecha desconocida'}</span></div>${union.spouse ? `<div><strong>Con</strong><span>${fullName(union.spouse)}</span></div>` : ''}${union.family.lugarMatrimonio ? `<div><strong>Lugar</strong><span>${escapeHtml(union.family.lugarMatrimonio)}</span></div>` : ''}</div>` : ''
   const deathStatus = person.fallecimiento ? 'Fallecido' : 'En vida'
   const dateDetails = `<div class="date-details"><div><strong>Nacimiento</strong><span>${fullDate(person.nacimiento)}</span></div><div><strong>Fallecimiento</strong><span>${person.fallecimiento ? fullDate(person.fallecimiento) : 'Actualmente en vida'}</span></div></div>`
-  $('#detailPanel').innerHTML = `<button class="close-panel" id="closePanel" title="Cerrar">${icon('close')}</button><div class="detail-hero">${avatar(person)}<span class="detail-tag ${person.fallecimiento ? 'is-deceased' : ''}">${deathStatus}</span></div><p class="eyebrow">FICHA PERSONAL</p><h2>${fullName(person)}</h2><p class="detail-age">${ageLabel(person)}</p>${dateDetails}${marriageDetails}<p class="birthplace"><span class="birthplace-icon">⌖</span><span><strong>Lugar de nacimiento</strong><b>${person.lugarNacimiento || 'No indicado'}</b></span></p>${person.notas ? `<p class="bio">“${person.notas}”</p>` : ''}<div class="relations"><div><span class="relation-title">PADRES</span>${parents || '<span class="empty-relation">No registrados</span>'}${addParentButton}</div><div><span class="relation-title">HERMANOS</span>${siblings || '<span class="empty-relation">No registrados</span>'}<button class="add-parent-button" id="addSibling">${icon('plus')} Añadir hermano/a</button></div><div><span class="relation-title">HIJOS</span>${children || '<span class="empty-relation">No registrados</span>'}</div></div>${documentsSection(person)}<div class="detail-actions"><button class="edit-person-button" id="editPerson">Editar datos</button></div>`
+  $('#detailPanel').innerHTML = `<button class="close-panel" id="closePanel" title="Cerrar">${icon('close')}</button><div class="detail-hero">${avatar(person)}<span class="detail-tag ${person.fallecimiento ? 'is-deceased' : ''}">${deathStatus}</span></div><p class="eyebrow">FICHA PERSONAL</p><h2>${fullName(person)}</h2><p class="detail-age">${ageLabel(person)}</p>${dateDetails}${marriageDetails}<p class="birthplace"><span class="birthplace-icon">⌖</span><span><strong>Lugar de nacimiento</strong><b>${person.lugarNacimiento || 'No indicado'}</b></span></p>${person.notas ? `<p class="bio">“${person.notas}”</p>` : ''}<div class="relations"><div><span class="relation-title">PADRES</span>${parents || '<span class="empty-relation">No registrados</span>'}${addParentButton}</div><div><span class="relation-title">HERMANOS</span>${siblings || '<span class="empty-relation">No registrados</span>'}<button class="add-parent-button" id="addSibling">${icon('plus')} Añadir hermano/a</button></div><div><span class="relation-title">HIJOS</span>${children || '<span class="empty-relation">No registrados</span>'}<button class="add-parent-button" id="addChild">${icon('plus')} Añadir hijo/a</button></div></div>${documentsSection(person)}<div class="detail-actions"><button class="edit-person-button" id="editPerson">Editar datos</button></div>`
   $('#detailPanel').classList.add('open')
   $('#closePanel').addEventListener('click', closeDetails)
   $('#editPerson').addEventListener('click', () => openEditForm(person))
   $('#addSibling').addEventListener('click', () => openSiblingForm(person))
+  $('#addChild').addEventListener('click', () => openChildForm(person))
   if ($('#addParent')) $('#addParent').addEventListener('click', () => openParentForm(person))
   $('#docFile').addEventListener('change', (event) => uploadDocument(person, event.target))
   document.querySelectorAll('.doc-delete').forEach((button) => button.addEventListener('click', () => deleteDocument(person, button.dataset.docId)))
@@ -584,12 +581,8 @@ $('#nodes').addEventListener('click', (event) => {
   if (kids) { event.stopPropagation(); const id = kids.dataset.childrenId; if (state.childrenOpen.has(id)) state.childrenOpen.delete(id); else state.childrenOpen.add(id); render(); return }
   const toggle = event.target.closest('.sibling-toggle')
   if (toggle) { event.stopPropagation(); toggleSiblings(toggle.dataset.siblingsId); return }
-  const siblingButton = event.target.closest('.add-sibling')
-  if (siblingButton) { event.stopPropagation(); openSiblingForm(getPerson(siblingButton.dataset.siblingId)); return }
-  const childButton = event.target.closest('.add-child')
-  if (childButton) { event.stopPropagation(); openChildForm(getPerson(childButton.dataset.childOf)); return }
-  const addButton = event.target.closest('.add-parent-node')
-  if (addButton) { event.stopPropagation(); openParentForm(getPerson(addButton.dataset.childId)); return }
+  const plus = event.target.closest('.card-plus')
+  if (plus) { event.stopPropagation(); const box = plus.getBoundingClientRect(); openMenu(plus.dataset.menuId, box.left - 150, box.bottom + 6); return }
   const card = event.target.closest('.person-card')
   if (card) selectPerson(card.dataset.id)
 })
@@ -626,7 +619,7 @@ $('#viewport').addEventListener('wheel', (event) => {
 }, { passive: false })
 $('#viewport').addEventListener('pointerdown', (event) => {
   autoFit = false
-  if (event.target.closest('.person-card, .sibling-toggle, .children-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
+  if (event.target.closest('.person-card, .card-reveal, .card-plus, .canvas-controls, .canvas-legend')) return
   if (event.pointerType === 'touch') {
     event.preventDefault()
     touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -769,6 +762,18 @@ function closeMenu() { $('#personMenu').hidden = true; menuPersonId = null }
 function openMenu(personId, x, y) {
   menuPersonId = personId
   const menu = $('#personMenu')
+  const person = getPerson(personId)
+  const inLine = ancestorDistance(personId) !== null || isAncestorSibling(personId)
+  menu.innerHTML = [
+    inLine && familyParents(personId).length < 2 ? '<button type="button" data-action="addParent"><b>+</b> Añadir padre o madre</button>' : '',
+    '<button type="button" data-action="addSibling"><b>+</b> Añadir hermano/a</button>',
+    '<button type="button" data-action="addChild"><b>+</b> Añadir hijo/a</button>',
+    '<hr>',
+    '<button type="button" data-action="open">Ver ficha</button>',
+    '<button type="button" data-action="edit">Editar datos</button>',
+    '<button type="button" data-action="delete" class="danger">Borrar persona</button>'
+  ].join('')
+  menu.setAttribute('aria-label', `Acciones para ${person ? fullName(person) : ''}`)
   menu.hidden = false
   menu.style.left = `${Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8))}px`
   menu.style.top = `${Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8))}px`
@@ -789,6 +794,9 @@ $('#personMenu').addEventListener('click', (event) => {
   if (!person || !action) return
   if (action === 'open') selectPerson(person.id)
   else if (action === 'edit') openEditForm(person)
+  else if (action === 'addParent') openParentForm(person)
+  else if (action === 'addSibling') openSiblingForm(person)
+  else if (action === 'addChild') openChildForm(person)
   else deletePerson(person)
 })
 $('#nodes').addEventListener('contextmenu', (event) => {
@@ -844,7 +852,7 @@ async function exportTreeImage() {
   const height = Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) - minY + margin + 36
   const clone = canvas.cloneNode(true)
   clone.removeAttribute('id')
-  clone.querySelectorAll('.expand-node, .add-parent-node, .sibling-toggle, .add-sibling').forEach((el) => el.remove())
+  clone.querySelectorAll('.expand-node, .card-reveal, .card-plus').forEach((el) => el.remove())
   clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
   Object.assign(clone.style, { position: 'absolute', left: `${-minX}px`, top: `${-minY}px`, transform: 'none', transition: 'none', width: `${canvas.offsetWidth}px` })
   const css = await (await fetch(document.querySelector('link[rel=stylesheet][href*="styles.css"]').href)).text()

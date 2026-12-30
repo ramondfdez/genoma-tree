@@ -328,22 +328,17 @@ body { overflow-x: hidden }
 }
 @media (min-width: 721px) { .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 100px } }
 
-/* Añadir hermano/a (derecha) e hijo/a (abajo): discretos, aparecen al pasar el ratón o seleccionar la tarjeta */
-.card-add { position: absolute; z-index: 4; width: 22px; height: 22px; border: 1.5px dashed #9fc4ad; border-radius: 50%; transition: background-color .15s, border-color .15s;
-  background: linear-gradient(#5f9577,#5f9577) center/9px 1.6px no-repeat, linear-gradient(#5f9577,#5f9577) center/1.6px 9px no-repeat, #fbfdfb }
-.add-sibling { top: 50%; right: -12px; margin-top: -11px }
-.add-child { bottom: -12px; right: 8px }
-.card-add:hover { border-style: solid; border-color: #5f9577; background: linear-gradient(#fff,#fff) center/9px 1.6px no-repeat, linear-gradient(#fff,#fff) center/1.6px 9px no-repeat, #5f9577 }
-/* Mostrar/ocultar hermanos: pastilla discreta en la esquina inferior izquierda */
-.sibling-toggle, .children-toggle { position: absolute; z-index: 4; display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 8px 0 6px; border: 1px solid #d3ddd6; border-radius: 10px; color: #6b8576; background: #f3f6f2; font: 600 10px 'DM Mono', monospace; cursor: pointer; transform: translateY(-50%); transition: background-color .15s, color .15s }
-.children-toggle { transform: translate(-50%, -50%) }
+/* Un único botón «+» por tarjeta (abre el menú de acciones) y una barra discreta para mostrar hermanos/hijos ocultos */
+.card-plus { position: absolute; z-index: 4; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: linear-gradient(#fff,#fff) center/10px 2px no-repeat, linear-gradient(#fff,#fff) center/2px 10px no-repeat, #5f9577; box-shadow: 0 2px 6px rgba(45,71,59,.25); cursor: pointer; transform: translate(-50%, -50%); transition: transform .15s, background-color .15s }
+.card-plus:hover { transform: translate(-50%, -50%) scale(1.12); background-color: #4d8266 }
+.card-reveal { position: absolute; z-index: 4; display: flex; gap: 4px; transform: translateY(-50%) }
+.sibling-toggle, .children-toggle { display: flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px 0 6px; border: 1px solid #d3ddd6; border-radius: 11px; color: #5f7d6c; background: #f3f6f2; font: 600 10px 'DM Mono', monospace; cursor: pointer; transition: background-color .15s, color .15s }
 .sibling-toggle i, .children-toggle i { font-style: normal; font-size: 11px }
 .sibling-toggle:hover, .sibling-toggle.is-open, .children-toggle:hover, .children-toggle.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
 @media (max-width: 720px), (pointer: coarse) {
-  .card-add { width: 30px; height: 30px; border-width: 2px; background-size: 12px 2px, 2px 12px, auto }
-  .add-sibling { right: -16px; margin-top: -15px }
-  .add-child { bottom: -16px; right: 6px }
-  .card-add:hover { background-size: 12px 2px, 2px 12px, auto }
-  .sibling-toggle, .children-toggle { height: 26px; padding: 0 10px 0 8px; border-radius: 13px; font-size: 12px }
+  .card-plus { width: 34px; height: 34px; background-size: 14px 2.4px, 2.4px 14px, auto }
+  .sibling-toggle, .children-toggle { height: 28px; padding: 0 11px 0 9px; border-radius: 14px; font-size: 12px }
 }
-@media print { .card-add, .sibling-toggle, .children-toggle { display: none !important } }
+.person-menu b { display: inline-block; width: 18px; color: #57916d; font-size: 16px; font-weight: 600; text-align: center }
+.person-menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line) }
+@media print { .card-plus, .card-reveal { display: none !important } }
