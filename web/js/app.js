@@ -280,7 +280,9 @@ function render() {
     const sibDir = siblingsOpen ? -sideDir : sideDir
     const handle = (pos, attrs, label, path, count, open) => `<button class="act pos-${pos} ${open ? 'is-open' : ''}" ${attrs} title="${label}" aria-label="${label} · ${fullName(person)}">${actionIcon(path)}${count ? `<i>${count}</i>` : ''}</button>`
     const actions = []
-    if (hiddenParents) actions.push(handle('top', `data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
+    const isLineage = person.id === rootPerson()?.id || ancestorDistance(person.id) !== null
+    if (!isLineage) {}
+    else if (hiddenParents) actions.push(handle('top', `data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
     else if (state.expanded.has(person.id) && familyParents(person.id).length) actions.push(handle('top', `data-collapse-id="${person.id}"`, 'Ocultar padres', ACTION_ICONS.up, 0, true))
     if (showChildren) actions.push(handle('bottom', `data-children-id="${person.id}"`, `${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos`, childrenOpen ? ACTION_ICONS.up : ACTION_ICONS.down, childrenOpen ? 0 : hiddenChildren, childrenOpen))
     if (toggleable) actions.push(handle(sideDir < 0 ? 'left' : 'right', `data-siblings-id="${person.id}"`, `${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)`, sibDir < 0 ? ACTION_ICONS.left : ACTION_ICONS.right, siblingsOpen ? 0 : siblingCount, siblingsOpen))
