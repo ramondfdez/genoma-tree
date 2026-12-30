@@ -331,9 +331,7 @@ body { overflow-x: hidden }
 /* Controles en los bordes de la tarjeta: la posicion indica la direccion */
 .person-card { height: 128px; padding: 26px 6px 14px; gap: 6px }
 .person-card .avatar { width: 44px; height: 44px; border-radius: 12px }
-.card-actions { position: absolute; z-index: 4; width: 112px; height: 128px; pointer-events: none; --accent: #5f9577; --tint: #eaf3ee }
-.card-actions.g-m { --accent: #4a74c4; --tint: #eaf0fb }
-.card-actions.g-f { --accent: #c46f68; --tint: #fbecea }
+.card-actions { position: absolute; z-index: 4; width: 112px; height: 128px; pointer-events: none; --accent: #6aa688; --tint: #eaf3ee }
 .act { position: absolute; display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 28px; height: 28px; padding: 0 5px; border: 1.5px solid var(--accent); border-radius: 999px; color: var(--accent); background: #fff; box-shadow: 0 2px 6px rgba(38,60,74,.14); font: 700 10px 'DM Mono', monospace; cursor: pointer; pointer-events: auto; transition: background-color .15s, color .15s, transform .15s }
 .act.pos-top { left: 50%; top: -14px; transform: translateX(-50%) }
 .act.pos-bottom { left: 50%; bottom: -14px; transform: translateX(-50%) }
