@@ -281,7 +281,8 @@ function render() {
     const showChildren = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
     const chevron = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>'
     const sideLabel = siblingsOpen ? 'Ocultar' : 'Mostrar'
-    const blocked = (dir) => displayedPeople.some((other) => { const o = positionsMap.get(other.id); return other.id !== person.id && o && Math.abs(o.y - position.y) < 1 && (o.x - position.x) * dir > 0 && (o.x - position.x) * dir < CARD.width + 60 })
+    const ownSiblings = siblingsOf(person.id)
+    const blocked = (dir) => displayedPeople.some((other) => { const o = positionsMap.get(other.id); return other.id !== person.id && !ownSiblings.includes(other.id) && o && Math.abs(o.y - position.y) < 1 && (o.x - position.x) * dir > 0 && (o.x - position.x) * dir < CARD.width + 60 })
     let sideDir = person.genero === 'F' ? 1 : -1
     if (blocked(sideDir) && !blocked(-sideDir)) sideDir = -sideDir
     const sideShift = blocked(sideDir) ? -sideDir * 22 : 0
