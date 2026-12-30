@@ -310,3 +310,18 @@ body { overflow-x: hidden }
   .data-menu { position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 10px }
   .tree-select { max-width: 120px }
 }
+
+/* Escritorio: el árbol es el área principal, a pantalla completa; el título y los datos flotan sobre el lienzo */
+@media (min-width: 721px) {
+  body { height: 100dvh; overflow: hidden }
+  .workspace { width: 100%; padding: 0 }
+  .tree-panel { position: relative; border: 0; border-radius: 0; box-shadow: none }
+  .tree-heading { position: absolute; top: 14px; left: 16px; z-index: 5; min-height: 0; width: auto; max-width: calc(100% - 32px); padding: 10px 18px; gap: 28px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,254,250,.92); box-shadow: 0 8px 24px rgba(39,61,55,.08); pointer-events: none }
+  .tree-heading-title h1 { font-size: 22px; letter-spacing: -.8px }
+  .tree-heading-info { gap: 22px }
+  .tree-stats { gap: 22px }
+  .tree-stats strong { font-size: 16px }
+  .canvas-viewport { height: calc(100dvh - 72px - env(safe-area-inset-top)); min-height: 0 }
+  .demo-banner { position: fixed; left: 50%; bottom: 20px; z-index: 8; width: min(760px, calc(100% - 40px)); margin: 0; transform: translateX(-50%) }
+  .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 92px }
+}

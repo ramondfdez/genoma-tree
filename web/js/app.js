@@ -24,7 +24,7 @@ const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', a
 
 $('#app').innerHTML = `
   <header class="topbar"><div class="brand"><span class="brand-mark">✣</span><span>genoma<span class="brand-dot">.</span>tree</span></div><div class="top-actions"><button class="icon-button" id="searchButton" type="button" title="Buscar persona (/)" aria-label="Buscar persona"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><select class="tree-select" id="treeSelect" aria-label="Árbol" hidden></select><div class="menu-wrap"><button class="icon-button" id="dataButton" type="button" title="Exportar e importar" aria-label="Exportar e importar" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button><div class="data-menu" id="dataMenu" hidden><button type="button" id="exportImageButton">Descargar imagen (PNG)</button><span class="menu-sep" data-transfer></span><button type="button" id="exportButton" data-transfer title="Copia completa con documentos (.gtree)">Exportar copia (.gtree)</button><label id="importLabel" data-transfer title="Reemplazar los datos con un .gtree o familia.json">Importar copia<input type="file" id="importInput" accept=".gtree,.zip,.json,application/json" hidden></label></div></div><a class="avatar-button" id="accountLink" href="./cuenta.html" title="Mi cuenta" hidden>GT</a></div></header>
-  <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span class="demo-tag">EJEMPLO</span><span class="demo-text">Este es un árbol de muestra. Bórralo para empezar el tuyo.</span><button class="demo-clear" id="demoClear" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Empezar desde cero</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div><div class="canvas-legend"><span><i class="legend-dot"></i> descendencia</span></div></div></section></main>
+  <main class="workspace"><div class="demo-banner" id="demoBanner" hidden><span class="demo-tag">EJEMPLO</span><span class="demo-text">Este es un árbol de muestra. Bórralo para empezar el tuyo.</span><button class="demo-clear" id="demoClear" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Empezar desde cero</button></div><section class="tree-panel"><div class="tree-heading"><div class="tree-heading-title"><h1 id="treeTitle"><span></span><em></em></h1><span class="tree-count" id="treeCount"></span></div><div class="tree-heading-info"><div class="tree-stats"><div><strong id="peopleCount">0</strong><span>personas</span></div><div><strong id="generationCount">0</strong><span>generaciones</span></div></div><span class="tree-hint">Arrastra para explorar · rueda para zoom</span></div></div><div class="canvas-viewport" id="viewport"><div class="canvas-grid"></div><div class="tree-canvas" id="treeCanvas"><svg id="connections" aria-hidden="true"></svg><div id="nodes"></div></div><div class="canvas-controls"><button id="zoomOut" title="Alejar">${icon('minus')}</button><span id="zoomLabel">82%</span><button id="zoomIn" title="Acercar">${icon('plus')}</button><button id="resetView" title="Centrar vista">${icon('target')}</button></div><div class="empty-state" id="emptyState" hidden><h2>Empieza tu árbol</h2><p>Añade a la primera persona (normalmente, tú) y ve construyendo hacia atrás.</p><button class="button-primary" id="emptyStart" type="button">+ Añadir primera persona</button><label class="empty-import">o importa un <code>familia.json</code> / <code>.gtree</code><input type="file" id="emptyImportInput" accept=".gtree,.zip,.json,application/json" hidden></label></div></div></section></main>
   <aside class="detail-panel" id="detailPanel"></aside><div class="search-panel" id="searchPanel" hidden><input id="searchInput" type="search" placeholder="Buscar persona o lugar…" autocomplete="off" aria-label="Buscar persona"><ul id="searchResults"></ul></div><div class="person-menu" id="personMenu" hidden><button type="button" data-action="open">Ver ficha</button><button type="button" data-action="edit">Editar datos</button><button type="button" data-action="delete" class="danger">Borrar persona</button></div><div class="load-error" id="loadError"></div>
   <div class="modal-backdrop" id="parentModal" aria-hidden="true"><form class="parent-form" id="parentForm"><button type="button" class="close-panel" id="closeParentModal" title="Cerrar">${icon('close')}</button><p class="eyebrow">DATOS FAMILIARES</p><h2 id="parentFormTitle">Añadir padre o madre</h2><p class="form-help" id="parentFormHelp"></p><label>Nombre<input name="nombre" required maxlength="60" autocomplete="given-name"></label><label>Apellidos<input name="apellidos" required maxlength="100" autocomplete="family-name"></label><label>Género<select name="genero"><option value="M">Hombre</option><option value="F">Mujer</option><option value="O">Otro</option></select></label><div class="form-row"><label>Fecha de nacimiento<input name="nacimiento" type="date"></label><label>Fecha de fallecimiento<input name="fallecimiento" type="date"></label></div><label>Lugar de nacimiento<input name="lugarNacimiento" maxlength="120" autocomplete="off"></label><div class="marriage-fields" id="marriageFields" hidden><p class="marriage-title" id="marriageTitle">Matrimonio</p><div class="form-row"><label>Fecha de matrimonio<input name="matrimonio" type="date"></label><label>Lugar de matrimonio<input name="lugarMatrimonio" maxlength="120" autocomplete="off"></label></div></div><label>Certificado de nacimiento<select name="certificadoNacimiento"><option value="no_solicitado">No solicitado</option><option value="en_proceso">En proceso</option><option value="solicitado">Solicitado</option></select></label><label>Notas<textarea name="notas" rows="3" maxlength="300"></textarea></label><div class="form-actions"><button type="button" class="button-secondary" id="cancelParent">Cancelar</button><button class="button-primary" id="parentSubmit" type="submit">Guardar familiar</button></div><p class="form-error" id="parentFormError"></p></form></div>
 `
@@ -339,18 +339,28 @@ function centerOnMainPerson() {
   state.pan = { x: viewport.clientWidth / 2 - position.x * state.scale, y: viewport.clientHeight - 110 - position.y * state.scale }
   applyTransform()
 }
+// Mientras el usuario no mueva ni haga zoom, el árbol se reencuadra al cambiar el tamaño de la ventana.
+let autoFit = true
+new ResizeObserver(() => { if (autoFit && state.people.length) fitView() }).observe($('#viewport'))
 function fitView() {
+  autoFit = true
   const viewport = $('#viewport')
-  const canvas = $('#treeCanvas')
-  const padding = 36
-  const scale = Math.min(1.15, (viewport.clientWidth - padding * 2) / canvas.offsetWidth, (viewport.clientHeight - padding * 2) / canvas.offsetHeight)
-  // En pantallas estrechas no se encoge hasta ilegible: se mantiene un zoom mínimo y se centra en la persona principal.
+  const cards = [...document.querySelectorAll('#nodes .person-card')]
   const narrow = viewport.clientWidth < 720
-  state.scale = Math.max(narrow ? 0.65 : 0.2, scale)
-  state.pan = { x: (viewport.clientWidth - canvas.offsetWidth * state.scale) / 2, y: (viewport.clientHeight - canvas.offsetHeight * state.scale) / 2 }
+  // Se encuadra el contenido real (no todo el lienzo), dejando hueco arriba para el título flotante.
+  const box = cards.length
+    ? { x1: Math.min(...cards.map((c) => c.offsetLeft)), y1: Math.min(...cards.map((c) => c.offsetTop)) - 36, x2: Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)), y2: Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) }
+    : { x1: 0, y1: 0, x2: $('#treeCanvas').offsetWidth, y2: $('#treeCanvas').offsetHeight }
+  const top = narrow ? 60 : 84
+  const padding = 40
+  const availW = viewport.clientWidth - padding * 2
+  const availH = viewport.clientHeight - top - padding
+  const fit = Math.min(1.15, availW / (box.x2 - box.x1), availH / (box.y2 - box.y1))
+  state.scale = Math.max(narrow ? 0.65 : 0.2, fit)
+  state.pan = { x: (viewport.clientWidth - (box.x2 - box.x1) * state.scale) / 2 - box.x1 * state.scale, y: top + (availH - (box.y2 - box.y1) * state.scale) / 2 - box.y1 * state.scale }
   $('#zoomLabel').textContent = `${Math.round(state.scale * 100)}%`
   applyTransform()
-  if (narrow && state.scale > scale) centerOnMainPerson()
+  if (narrow && state.scale > fit) centerOnMainPerson()
 }
 function focusPerson(id, targetY = 180) {
   const position = positions().positionsMap.get(id)
@@ -521,6 +531,7 @@ let pinchDistance = 0
 const distanceBetween = (first, second) => Math.hypot(second.x - first.x, second.y - first.y)
 const centerBetween = (first, second) => ({ x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 })
 $('#viewport').addEventListener('wheel', (event) => {
+  autoFit = false
   if (event.ctrlKey) {
     event.preventDefault()
     setZoom(state.scale + (event.deltaY < 0 ? 0.08 : -0.08), { x: event.offsetX, y: event.offsetY })
@@ -532,6 +543,7 @@ $('#viewport').addEventListener('wheel', (event) => {
   applyTransform()
 }, { passive: false })
 $('#viewport').addEventListener('pointerdown', (event) => {
+  autoFit = false
   if (event.target.closest('.person-card, .sibling-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
   if (event.pointerType === 'touch') {
     event.preventDefault()
