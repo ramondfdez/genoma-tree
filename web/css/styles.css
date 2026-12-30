@@ -345,6 +345,8 @@ body { overflow-x: hidden }
 .reveal-node { position: absolute; z-index: 4; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid #cfd8d1; border-radius: 50%; color: #6f8277; background: #fff; cursor: pointer; transform: translate(-50%, -50%) rotate(90deg); transition: background-color .15s, color .15s }
 .reveal-node.reveal-down { transform: translate(-50%, -50%) rotate(180deg) }
 .reveal-node.reveal-side.is-open { transform: translate(-50%, -50%) rotate(-90deg) }
+.reveal-node.on-left { transform: translate(-50%, -50%) rotate(-90deg) }
+.reveal-node.on-left.is-open { transform: translate(-50%, -50%) rotate(90deg) }
 .reveal-node.reveal-down.is-open { transform: translate(-50%, -50%) }
 .reveal-node:hover, .reveal-node.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
 @media (max-width: 720px), (pointer: coarse) { .reveal-node { width: 34px; height: 34px } .reveal-node svg { width: 20px; height: 20px } }
