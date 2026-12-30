@@ -328,21 +328,26 @@ body { overflow-x: hidden }
 }
 @media (min-width: 721px) { .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 100px } }
 
-/* Tarjeta integrada: los controles viven en una barra inferior dentro de la propia tarjeta */
-.person-card { height: 140px; padding: 26px 6px 42px; gap: 6px }
-.person-card .avatar { width: 40px; height: 40px; border-radius: 11px }
-.card-actions { position: absolute; z-index: 4; display: flex; width: 110px; height: 34px; overflow: hidden; border-top: 1px solid #e6ebe6; border-radius: 0 0 7px 7px; background: rgba(247,249,246,.96); --accent: #5f9577; --tint: #eaf3ee }
+/* Controles en los bordes de la tarjeta: la posicion indica la direccion */
+.person-card { height: 128px; padding: 26px 6px 14px; gap: 6px }
+.person-card .avatar { width: 44px; height: 44px; border-radius: 12px }
+.card-actions { position: absolute; z-index: 4; width: 112px; height: 128px; pointer-events: none; --accent: #5f9577; --tint: #eaf3ee }
 .card-actions.g-m { --accent: #4a74c4; --tint: #eaf0fb }
 .card-actions.g-f { --accent: #c46f68; --tint: #fbecea }
-.act { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 100%; padding: 0; border: 0; border-left: 1px solid #e6ebe6; color: #6f8277; background: transparent; font: 600 9px 'DM Mono', monospace; cursor: pointer; transition: background-color .15s, color .15s }
-.act:first-child { border-left: 0 }
+.act { position: absolute; display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 28px; height: 28px; padding: 0 5px; border: 1.5px solid var(--accent); border-radius: 999px; color: var(--accent); background: #fff; box-shadow: 0 2px 6px rgba(38,60,74,.14); font: 700 10px 'DM Mono', monospace; cursor: pointer; pointer-events: auto; transition: background-color .15s, color .15s, transform .15s }
+.act.pos-top { left: 50%; top: -14px; transform: translateX(-50%) }
+.act.pos-bottom { left: 50%; bottom: -14px; transform: translateX(-50%) }
+.act.pos-left { left: -14px; top: 50%; transform: translateY(-50%) }
+.act.pos-right { right: -14px; top: 50%; transform: translateY(-50%) }
+/* esquina inferior derecha: siempre en el mismo sitio */
+.act.pos-corner { right: -12px; bottom: -12px }
 .act i { font-style: normal }
 .tree-canvas .act svg { position: static; flex: none; inset: auto; width: 16px; height: 16px; overflow: visible }
-.act:hover, .act:focus-visible { color: var(--navy); background: rgba(38,60,74,.07); outline: none }
-.act.is-open { color: var(--navy); background: rgba(38,60,74,.1) }
-.act-plus { flex-grow: 1.2; color: var(--accent); background: var(--tint) }
-.act-plus:hover, .act-plus:focus-visible { color: #fff; background: var(--accent) }
-@media (max-width: 720px), (pointer: coarse) { .tree-canvas .act svg { width: 18px; height: 18px } }
+.act:hover, .act:focus-visible { color: #fff; background: var(--accent); outline: none }
+.act.is-open { color: #fff; background: var(--accent) }
+.act-plus { width: 26px; min-width: 26px; height: 26px; padding: 0; color: #fff; background: var(--accent) }
+.act-plus:hover, .act-plus:focus-visible { background: var(--navy) ; border-color: var(--navy) }
+@media (max-width: 720px), (pointer: coarse) { .act { min-width: 32px; height: 32px } .act-plus { width: 30px; min-width: 30px; height: 30px } .act.pos-corner { right: -14px; bottom: -14px } .tree-canvas .act svg { width: 18px; height: 18px } .act.pos-top { top: -16px } .act.pos-bottom { bottom: -16px } .act.pos-left { left: -16px } .act.pos-right { right: -16px } }
 @media print { .card-actions { display: none !important } }
 .person-menu b { display: inline-block; width: 18px; color: #57916d; font-size: 16px; font-weight: 600; text-align: center }
 .person-menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line) }

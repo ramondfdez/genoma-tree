@@ -19,7 +19,7 @@ const state = {
   childrenOpen: new Set()
 }
 
-const layout = { rows: 40, generationGap: 190 }
+const layout = { rows: 40, generationGap: 176 }
 const $ = (selector) => document.querySelector(selector)
 const ACTION_ICONS = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', plus: 'M12 5v14M5 12h14' }
 const actionIcon = (path, width = 2.3) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
@@ -166,7 +166,7 @@ function relationLink(id) {
   return person ? `<button class="relation-link" data-id="${id}">${fullName(person)} <span>${icon('arrow')}</span></button>` : ''
 }
 
-const CARD = { width: 112, height: 140, slot: 128, footer: 34 }
+const CARD = { width: 112, height: 128, slot: 144 }
 
 function positions() {
   const levels = new Map(visiblePeople().map((person) => [person.id, levelOf(person.id)]))
@@ -278,16 +278,14 @@ function render() {
     const showChildren = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
     const sideDir = person.genero === 'F' ? 1 : -1
     const sibDir = siblingsOpen ? -sideDir : sideDir
+    const handle = (pos, attrs, label, path, count, open) => `<button class="act pos-${pos} ${open ? 'is-open' : ''}" ${attrs} title="${label}" aria-label="${label} · ${fullName(person)}">${actionIcon(path)}${count ? `<i>${count}</i>` : ''}</button>`
     const actions = []
-    const actionButton = (attrs, label, path, count, open) => `<button class="act ${open ? 'is-open' : ''}" ${attrs} title="${label}" aria-label="${label} · ${fullName(person)}">${actionIcon(path)}${count ? `<i>${count}</i>` : ''}</button>`
-    if (hiddenParents) actions.push(actionButton(`data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
-    else if (state.expanded.has(person.id)) actions.push(actionButton(`data-collapse-id="${person.id}"`, 'Ocultar padres', ACTION_ICONS.up, 0, true))
-    const siblingAction = toggleable ? actionButton(`data-siblings-id="${person.id}"`, `${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)`, sibDir < 0 ? ACTION_ICONS.left : ACTION_ICONS.right, siblingsOpen ? 0 : siblingCount, siblingsOpen) : ''
-    if (sideDir < 0) actions.push(siblingAction)
-    if (showChildren) actions.push(actionButton(`data-children-id="${person.id}"`, `${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos`, childrenOpen ? ACTION_ICONS.up : ACTION_ICONS.down, childrenOpen ? 0 : hiddenChildren, childrenOpen))
-    if (sideDir > 0) actions.push(siblingAction)
-    actions.push(`<button class="act act-plus" data-menu-id="${person.id}" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu">${actionIcon(ACTION_ICONS.plus, 2.6)}</button>`)
-    const actionBar = `<div class="card-actions g-${(person.genero || 'O').toLowerCase()}" style="left:${position.x - CARD.width / 2 + 1}px;top:${position.y + CARD.height - CARD.footer - 1}px">${actions.join('')}</div>`
+    if (hiddenParents) actions.push(handle('top', `data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
+    else if (state.expanded.has(person.id)) actions.push(handle('top', `data-collapse-id="${person.id}"`, 'Ocultar padres', ACTION_ICONS.up, 0, true))
+    if (showChildren) actions.push(handle('bottom', `data-children-id="${person.id}"`, `${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos`, childrenOpen ? ACTION_ICONS.up : ACTION_ICONS.down, childrenOpen ? 0 : hiddenChildren, childrenOpen))
+    if (toggleable) actions.push(handle(sideDir < 0 ? 'left' : 'right', `data-siblings-id="${person.id}"`, `${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)`, sibDir < 0 ? ACTION_ICONS.left : ACTION_ICONS.right, siblingsOpen ? 0 : siblingCount, siblingsOpen))
+    actions.push(`<button class="act act-plus pos-corner" data-menu-id="${person.id}" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu">${actionIcon(ACTION_ICONS.plus, 2.8)}</button>`)
+    const actionBar = `<div class="card-actions g-${(person.genero || 'O').toLowerCase()}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${actions.join('')}</div>`
     return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${actionBar}`
   }).join('')
   document.querySelectorAll('.act[data-expand-id], .act[data-collapse-id]').forEach((button) => {
