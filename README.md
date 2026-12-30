@@ -33,7 +33,7 @@ public repository.
 - PDF and image documents stored with the relevant person.
 - `.gtree` backup and migration format containing tree data and documents.
 - Direct import of `familia.json` files.
-- PNG tree export.
+- PNG image export of the whole tree from the download menu in the header.
 - Multiple trees with per-user access and sharing permissions.
 - Accounts, roles, password management, TOTP two-factor authentication, and
   audit logging in self-hosted mode.

@@ -289,3 +289,24 @@ body { overflow-x: hidden }
   .add-parent-node::before { height: 14px }
   .sibling-toggle { height: 32px; margin-top: -6px; padding: 0 13px; border-radius: 16px; font-size: 13px }
 }
+
+/* Cabecera: acciones compactas con iconos y un menú de datos */
+.top-actions { display: flex; align-items: center; gap: 10px }
+.top-actions .icon-button { width: 38px; height: 38px; border-color: transparent; border-radius: 12px; color: #4b5d57; transition: background .15s, color .15s }
+.top-actions .icon-button:hover, .top-actions .icon-button[aria-expanded="true"] { color: var(--navy); background: #e9f0ea }
+.top-actions .avatar-button { width: 36px; height: 36px; margin-left: 4px; font-size: 12px; letter-spacing: .3px; text-decoration: none; box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(217,138,117,.45); transition: transform .15s }
+.top-actions .avatar-button:hover { transform: scale(1.06) }
+.menu-wrap { position: relative }
+.data-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 230px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 18px 40px rgba(35,56,48,.16) }
+.data-menu[hidden], .data-menu [hidden] { display: none }
+.data-menu button, .data-menu label { display: block; padding: 10px 12px; border: 0; border-radius: 9px; color: var(--navy); background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer }
+.data-menu button:hover, .data-menu label:hover { background: #eef5f0 }
+.menu-sep { height: 1px; margin: 5px 6px; background: var(--line) }
+.tree-hint { display: none }
+@media (max-width: 720px) {
+  .top-actions { gap: 4px }
+  .top-actions .icon-button { width: 40px; height: 40px }
+  .top-actions .avatar-button { width: 34px; height: 34px }
+  .data-menu { position: fixed; top: calc(52px + env(safe-area-inset-top)); right: 10px }
+  .tree-select { max-width: 120px }
+}
