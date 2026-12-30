@@ -349,3 +349,85 @@ body { overflow-x: hidden }
 @media print { .card-actions { display: none !important } }
 .person-menu b { display: inline-block; width: 18px; color: #57916d; font-size: 16px; font-weight: 600; text-align: center }
 .person-menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line) }
+
+/* ── Tarjetas v3 ─────────────────────────────────────────────────────────────
+   Paleta de la web: tinta navy, salvia, menta, coral y crema. El género solo tiñe
+   la banda superior y el aro del avatar; todos los controles comparten forma y trazo. */
+.person-card, .card-actions { --sage: #4f8a6a; --tone: #8fc2a5; --tone-soft: #eaf4ee; --tone-ink: #4f8a6a }
+.person-card.g-f, .card-actions.g-f { --tone: #e4a08f; --tone-soft: #fbefea; --tone-ink: #b5664f }
+.person-card.g-o, .card-actions.g-o { --tone: #aab7b2; --tone-soft: #f0f3f1; --tone-ink: #6c7c76 }
+
+.person-card, .person-card.g-m, .person-card.g-f, .person-card.g-o {
+  display: block; width: 112px; height: 148px; padding: 0; overflow: visible;
+  border: 1px solid #e3e8e3; border-radius: 18px; color: #263c4a; text-align: center;
+  background: linear-gradient(180deg, var(--tone-soft) 0 44px, #fff 44px);
+  box-shadow: 0 1px 1px rgba(38,60,74,.04), 0 10px 22px -12px rgba(38,60,74,.22);
+  transform: none; transition: border-color .18s, box-shadow .18s }
+.person-card::before { content: none }
+.person-card:hover { transform: none; border-color: #cddbd2; box-shadow: 0 1px 1px rgba(38,60,74,.04), 0 14px 26px -12px rgba(38,60,74,.3) }
+.person-card.is-selected, .person-card.is-selected:hover { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(79,138,106,.18), 0 14px 26px -12px rgba(38,60,74,.3) }
+.person-card:focus-visible { outline: 2px solid var(--sage); outline-offset: 3px }
+
+.card-role { position: absolute; top: 11px; left: 8px; right: 8px; overflow: hidden; color: var(--tone-ink); font: 800 8px/1 'Manrope', sans-serif; letter-spacing: .8px; text-transform: uppercase; text-overflow: ellipsis; white-space: nowrap }
+.card-portrait { position: absolute; top: 26px; left: 50%; width: 52px; height: 52px; transform: translateX(-50%) }
+.person-card .card-portrait .avatar { position: relative; display: block; width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--tone), 0 4px 10px rgba(38,60,74,.14) }
+.person-card .avatar small { display: none }
+.card-name { position: absolute; top: 86px; left: 8px; right: 8px; display: block; line-height: 1.2 }
+.card-name b, .card-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.card-name b { color: #263c4a; font-size: 12.5px; font-weight: 800; letter-spacing: -.15px }
+.card-name span { margin-top: 1px; color: #6a7a73; font-size: 10.5px; font-weight: 500 }
+.card-years { position: absolute; left: 0; right: 0; top: 121px; color: #9aa7a0; font: 500 9px/1 'DM Mono', monospace; letter-spacing: .2px }
+
+/* Estado del certificado: un punto discreto sobre el avatar */
+.cert-dot { position: absolute; right: -1px; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2.5px #fff }
+.cert-dot.is-requested { background: #5f9e7c }
+.cert-dot.is-pending { background: #e2b04f }
+.cert-dot.is-not-requested { background: #fff; box-shadow: 0 0 0 2.5px #fff, inset 0 0 0 2px #dc9a8b }
+
+.person-card.is-deceased .avatar svg { filter: saturate(.55) }
+
+/* Controles: misma pieza blanca con trazo fino; la posición indica la dirección */
+.card-actions { height: 148px; --accent: var(--sage) }
+.act, .act.act-plus { min-width: 24px; height: 24px; padding: 0 7px 0 6px; gap: 2px;
+  border: 1px solid #d6dfd9; border-radius: 999px; color: #557366; background: #fff;
+  box-shadow: 0 0 0 2px var(--cream), 0 2px 6px rgba(38,60,74,.1); font: 700 10px/1 'Manrope', sans-serif; font-variant-numeric: tabular-nums;
+  transition: background-color .15s, border-color .15s, color .15s, opacity .15s }
+.act::after { content: ''; position: absolute; inset: -7px }
+.tree-canvas .act svg { width: 12px; height: 12px; stroke-width: 2.4 }
+.act i { margin: 0; font-style: normal }
+.act:hover, .act:focus-visible { border-color: var(--sage); color: var(--sage); background: #f1f7f3; outline: none }
+.act.is-open { border-color: #b9d4c4; color: var(--sage); background: #e9f3ed }
+.act.act-plus { width: 24px; padding: 0 }
+.tree-canvas .act.act-plus svg { width: 12px; height: 12px; stroke-width: 2.6 }
+.act.act-plus:hover, .act.act-plus:focus-visible { border-color: var(--sage); color: #fff; background: var(--sage) }
+.act.pos-top { top: -32px }
+.act.pos-top::before { content: ''; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 9px; margin-left: -.75px; background: #c6d1ca }
+.act.pos-bottom { bottom: -12px } .act.pos-left { left: -12px } .act.pos-right { right: -12px }
+.act.pos-corner { right: -9px; bottom: -9px }
+@media (hover: hover) and (pointer: fine) {
+  .act.act-plus { opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s, background-color .15s, color .15s }
+  .person-card:hover + .card-actions .act-plus, .person-card.is-selected + .card-actions .act-plus, .card-actions:hover .act-plus, .act-plus:focus-visible { opacity: 1; transform: none }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .act, .act.act-plus { min-width: 30px; height: 30px; padding: 0 9px 0 8px; font-size: 11px }
+  .act.act-plus { width: 30px; padding: 0 }
+  .tree-canvas .act svg, .tree-canvas .act.act-plus svg { width: 14px; height: 14px }
+  .act.pos-top { top: -38px } .act.pos-bottom { bottom: -15px } .act.pos-left { left: -15px } .act.pos-right { right: -15px }
+  .act.pos-corner { right: -11px; bottom: -11px }
+}
+
+.family-connection { stroke: #c6d1ca; stroke-width: 1.5; opacity: 1; stroke-linecap: round }
+.sibling-bracket { stroke: #c6d1ca; stroke-width: 1.5 }
+
+/* Hoja de exportación */
+.export-sheet { position: relative; overflow: hidden; color: #263c4a; background: radial-gradient(#e4e9e1 1px, transparent 1.2px) 0 0 / 22px 22px, #fdfcf7; font-family: 'Manrope', sans-serif }
+.export-head { position: absolute; top: 26px; left: 32px; display: flex; align-items: center; gap: 12px }
+.export-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: #263c4a; font-size: 19px }
+.export-head h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1 }
+.export-head em { color: #d88975; font-style: normal }
+.export-head p { margin: 3px 0 0; color: #8a9990; font: 500 10px 'DM Mono', monospace }
+.export-foot { position: absolute; left: 32px; right: 32px; bottom: 22px; display: flex; align-items: center; justify-content: space-between; color: #8a9990; font: 500 10px 'DM Mono', monospace }
+.export-foot b { color: #d88975 }
+.export-legend { display: flex; gap: 18px }
+.export-legend span { display: flex; align-items: center; gap: 7px }
+.export-legend .cert-dot { position: static; display: inline-block; width: 9px; height: 9px }

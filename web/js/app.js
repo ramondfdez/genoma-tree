@@ -19,7 +19,7 @@ const state = {
   childrenOpen: new Set()
 }
 
-const layout = { rows: 40, generationGap: 176 }
+const layout = { rows: 40, generationGap: 200 }
 const $ = (selector) => document.querySelector(selector)
 const ACTION_ICONS = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', plus: 'M12 5v14M5 12h14' }
 const actionIcon = (path, width = 2.3) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
@@ -155,6 +155,13 @@ function certificateStatus(person) {
   if (['en_proceso', 'proceso'].includes(status)) return { className: 'is-pending', icon: '…', label: 'Certificado de nacimiento en proceso' }
   return { className: 'is-not-requested', icon: '×', label: 'Certificado de nacimiento no solicitado' }
 }
+function lifeYears(person) {
+  const year = (value) => (String(value || '').match(/^\d{3,4}/) || [''])[0]
+  const born = year(person.nacimiento)
+  const died = year(person.fallecimiento)
+  if (died) return `${born || '?'} – ${died}`
+  return born
+}
 function avatar(person) {
   const feminine = person.genero === 'F'
   const skinTone = feminine ? '#f6d1b1' : '#f0bb8f'
@@ -166,7 +173,7 @@ function relationLink(id) {
   return person ? `<button class="relation-link" data-id="${id}">${fullName(person)} <span>${icon('arrow')}</span></button>` : ''
 }
 
-const CARD = { width: 112, height: 128, slot: 144 }
+const CARD = { width: 112, height: 148, slot: 144 }
 
 function positions() {
   const levels = new Map(visiblePeople().map((person) => [person.id, levelOf(person.id)]))
@@ -285,9 +292,10 @@ function render() {
     else if (hiddenParents) actions.push(handle('top', `data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
     if (showChildren) actions.push(handle('bottom', `data-children-id="${person.id}"`, `${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos`, childrenOpen ? ACTION_ICONS.up : ACTION_ICONS.down, childrenOpen ? 0 : hiddenChildren, childrenOpen))
     if (toggleable) actions.push(handle(sideDir < 0 ? 'left' : 'right', `data-siblings-id="${person.id}"`, `${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)`, sibDir < 0 ? ACTION_ICONS.left : ACTION_ICONS.right, siblingsOpen ? 0 : siblingCount, siblingsOpen))
-    actions.push(`<button class="act act-plus pos-corner" data-menu-id="${person.id}" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu">${actionIcon(ACTION_ICONS.plus, 2.8)}</button>`)
+    actions.push(`<button class="act act-plus pos-corner" data-menu-id="${person.id}" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu">${actionIcon(ACTION_ICONS.plus)}</button>`)
     const actionBar = `<div class="card-actions g-${(person.genero || 'O').toLowerCase()}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${actions.join('')}</div>`
-    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${actionBar}`
+    const years = lifeYears(person)
+    return `<button class="person-card g-${(person.genero || 'O').toLowerCase()} ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px"><span class="card-role">${roleForPerson(person)}</span><span class="card-portrait">${avatar(person)}<span class="cert-dot ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}"></span></span><span class="card-name"><b>${person.nombre}</b><span>${person.apellidos || ''}</span></span>${years ? `<span class="card-years">${years}</span>` : ''}</button>${actionBar}`
   }).join('')
   document.querySelectorAll('.act[data-expand-id], .act[data-collapse-id]').forEach((button) => {
     const activate = (event) => {
@@ -406,7 +414,7 @@ function fitView() {
   const narrow = viewport.clientWidth < 720
   // Se encuadra el contenido real (no todo el lienzo), dejando hueco arriba para el título flotante.
   const box = cards.length
-    ? { x1: Math.min(...cards.map((c) => c.offsetLeft)), y1: Math.min(...cards.map((c) => c.offsetTop)) - 36, x2: Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)), y2: Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) }
+    ? { x1: Math.min(...cards.map((c) => c.offsetLeft)), y1: Math.min(...cards.map((c) => c.offsetTop)) - 44, x2: Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)), y2: Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) }
     : { x1: 0, y1: 0, x2: $('#treeCanvas').offsetWidth, y2: $('#treeCanvas').offsetHeight }
   const top = narrow ? 60 : 84
   const padding = 40
@@ -855,32 +863,73 @@ $('#exportButton').addEventListener('click', () => { setDataMenu(false); store.e
 $('#importInput').addEventListener('change', () => setDataMenu(false))
 $('#exportImageButton').addEventListener('click', () => { setDataMenu(false); exportTreeImage().catch((error) => alert(`No se pudo generar la imagen: ${error.message}`)) })
 
-// Dibuja el árbol completo (no solo lo visible) en un PNG: se clona el lienzo dentro de un SVG con los estilos incrustados.
-async function exportTreeImage() {
+// Exporta el árbol completo: despliega todas las ramas, clona el lienzo dentro de un SVG con estilos y fuentes incrustados y restaura la vista.
+let exportFontCss = null
+async function embeddedFonts() {
+  if (exportFontCss !== null) return exportFontCss
+  try {
+    const css = await (await fetch('https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Manrope:wght@500;700;800&display=swap')).text()
+    const faces = css.split('@font-face').slice(1).filter((face) => /unicode-range:[^;]*U\+0000-00FF/.test(face))
+    exportFontCss = (await Promise.all(faces.map(async (face) => {
+      const url = face.match(/url\(([^)]+)\)/)[1]
+      const blob = await (await fetch(url)).blob()
+      const data = await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(blob) })
+      return `@font-face${face.replace(url, data)}`
+    }))).join('\n')
+  } catch { exportFontCss = '' }
+  return exportFontCss
+}
+function snapshotFullTree() {
+  const saved = { expanded: new Set(state.expanded), siblingsOpen: new Set(state.siblingsOpen), childrenOpen: new Set(state.childrenOpen) }
+  state.people.forEach((person) => { state.expanded.add(person.id); state.siblingsOpen.add(person.id); state.childrenOpen.add(person.id) })
+  render()
   const canvas = $('#treeCanvas')
   const cards = [...canvas.querySelectorAll('.person-card')]
-  if (!cards.length) throw new Error('No hay personas que exportar')
-  const margin = 48
-  const minX = Math.min(...cards.map((c) => c.offsetLeft)) - margin
-  const minY = Math.min(...cards.map((c) => c.offsetTop)) - margin
-  const width = Math.max(1100, Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)) - minX + margin)
-  const height = Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) - minY + margin + 36
+  const box = cards.length && {
+    x1: Math.min(...cards.map((c) => c.offsetLeft)), y1: Math.min(...cards.map((c) => c.offsetTop)),
+    x2: Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)), y2: Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight))
+  }
   const clone = canvas.cloneNode(true)
+  const canvasWidth = canvas.offsetWidth
+  Object.assign(state, saved)
+  render()
+  return { clone, box, canvasWidth, count: cards.length }
+}
+async function exportTreeImage() {
+  const { clone, box, canvasWidth, count } = snapshotFullTree()
+  if (!count) throw new Error('No hay personas que exportar')
+  const margin = 56
+  const header = 84
+  const footer = 64
+  const contentWidth = box.x2 - box.x1
+  const width = Math.max(720, contentWidth + margin * 2)
+  const height = header + (box.y2 - box.y1) + footer + margin
+  const offsetX = (width - contentWidth) / 2 - box.x1
+  const offsetY = header - box.y1
   clone.removeAttribute('id')
   clone.querySelectorAll('.card-actions').forEach((el) => el.remove())
+  clone.querySelectorAll('.is-selected').forEach((el) => el.classList.remove('is-selected'))
   clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
-  Object.assign(clone.style, { position: 'absolute', left: `${-minX}px`, top: `${-minY}px`, transform: 'none', transition: 'none', width: `${canvas.offsetWidth}px` })
-  const css = await (await fetch(document.querySelector('link[rel=stylesheet][href*="styles.css"]').href)).text()
-  const bodyFont = getComputedStyle(document.body).fontFamily.replace(/"/g, "'")
-  const markup = `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${width}px;height:${height}px;overflow:hidden;background:#fdfcf6;font-family:${bodyFont}">${new XMLSerializer().serializeToString(clone)}<div style="position:absolute;right:20px;bottom:12px;color:#8a9990;font:11px monospace">${escapeHtml(store.treeName)} · genoma.tree</div></div>`
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><style><![CDATA[${css.replace(/@import[^;]+;/g, '')}]]></style><foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`
+  Object.assign(clone.style, { position: 'absolute', left: `${offsetX}px`, top: `${offsetY}px`, transform: 'none', transition: 'none', width: `${canvasWidth}px` })
+  const [css, fonts] = await Promise.all([
+    fetch(document.querySelector('link[rel=stylesheet][href*="styles.css"]').href).then((r) => r.text()),
+    embeddedFonts()
+  ])
+  const legend = [['is-requested', 'Certificado solicitado'], ['is-pending', 'En proceso'], ['is-not-requested', 'No solicitado']]
+    .map(([cls, label]) => `<span><i class="cert-dot ${cls}"></i>${label}</span>`).join('')
+  const date = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+  const markup = `<div xmlns="http://www.w3.org/1999/xhtml" class="export-sheet" style="width:${width}px;height:${height}px">
+    <div class="export-head"><span class="export-mark">✣</span><div><h1>Árbol <em>${escapeHtml(store.treeName)}</em></h1><p>${count} personas · ${date}</p></div></div>
+    ${new XMLSerializer().serializeToString(clone)}
+    <div class="export-foot"><div class="export-legend">${legend}</div><span>genoma<b>.</b>tree</span></div></div>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><style><![CDATA[${fonts}\n${css.replace(/@import[^;]+;/g, '')}]]></style><foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`
   const image = new Image()
   await new Promise((resolve, reject) => {
     image.onload = resolve
     image.onerror = () => reject(new Error('el navegador no pudo renderizar el árbol'))
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   })
-  const scale = Math.min(2, 8000 / Math.max(width, height))
+  const scale = Math.min(3, 8000 / Math.max(width, height))
   const out = document.createElement('canvas')
   out.width = Math.round(width * scale)
   out.height = Math.round(height * scale)
