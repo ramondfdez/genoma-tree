@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin conexión (la interfaz; los datos viven en IndexedDB).
-const CACHE = 'genoma-tree-v11'
+const CACHE = 'genoma-tree-v12'
 const SHELL = ['./', 'index.html', 'login.html', 'cuenta.html', 'css/styles.css', 'css/login.css', 'css/cuenta.css', 'js/app.js', 'js/store.js', 'js/gtree.js', 'js/login.js', 'js/cuenta.js', 'icons/icon.svg']
 
 self.addEventListener('install', (event) => {

@@ -325,3 +325,14 @@ body { overflow-x: hidden }
   .demo-banner { position: fixed; left: 50%; bottom: 20px; z-index: 8; width: min(760px, calc(100% - 40px)); margin: 0; transform: translateX(-50%) }
   .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 92px }
 }
+
+/* Controles de zoom: columna de botones redondos con iconos, sin porcentaje */
+.canvas-controls { flex-direction: column; gap: 8px; overflow: visible; border: 0; background: transparent; box-shadow: none }
+.canvas-controls button, .canvas-controls button:last-child { display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: #4b5d57; background: rgba(255,255,255,.96); box-shadow: 0 6px 16px rgba(41,65,52,.12); transition: background .15s, color .15s, transform .15s }
+.canvas-controls button:hover { color: var(--navy); background: #eef5f0 }
+.canvas-controls button:active { transform: scale(.94) }
+@media (max-width: 720px) {
+  .canvas-controls button, .canvas-controls button:last-child { width: 44px; height: 44px }
+  .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: calc(160px + env(safe-area-inset-bottom)) }
+}
+@media (min-width: 721px) { .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 100px } }
