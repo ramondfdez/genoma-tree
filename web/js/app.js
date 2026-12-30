@@ -281,10 +281,11 @@ function render() {
     const showChildren = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
     const chevron = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>'
     const sideLabel = siblingsOpen ? 'Ocultar' : 'Mostrar'
-    const adjacent = (dir) => displayedPeople.some((other) => { const o = positionsMap.get(other.id); return other.id !== person.id && o && Math.abs(o.y - position.y) < 1 && Math.abs(o.x - (position.x + dir * CARD.slot)) < 2 })
+    const blocked = (dir) => displayedPeople.some((other) => { const o = positionsMap.get(other.id); return other.id !== person.id && o && Math.abs(o.y - position.y) < 1 && (o.x - position.x) * dir > 0 && (o.x - position.x) * dir < CARD.width + 60 })
     let sideDir = person.genero === 'F' ? 1 : -1
-    if (adjacent(sideDir) && !adjacent(-sideDir)) sideDir = -sideDir
-    const siblingButton = toggleable ? `<button class="reveal-node reveal-side ${sideDir < 0 ? 'on-left' : ''} ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x + sideDir * CARD.width / 2}px;top:${position.y + CARD.height / 2}px" title="${sideLabel} ${siblingCount} hermano/a(s)" aria-label="${sideLabel} hermanos de ${fullName(person)}">${chevron}</button>` : ''
+    if (blocked(sideDir) && !blocked(-sideDir)) sideDir = -sideDir
+    const sideShift = blocked(sideDir) ? -sideDir * 22 : 0
+    const siblingButton = toggleable ? `<button class="reveal-node reveal-side ${sideDir < 0 ? 'on-left' : ''} ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x + sideDir * CARD.width / 2}px;top:${position.y + CARD.height / 2 + sideShift}px" title="${sideLabel} ${siblingCount} hermano/a(s)" aria-label="${sideLabel} hermanos de ${fullName(person)}">${chevron}</button>` : ''
     const childButton = showChildren ? `<button class="reveal-node reveal-down ${childrenOpen ? 'is-open' : ''}" data-children-id="${person.id}" style="left:${position.x}px;top:${position.y + CARD.height + 8}px" title="${childrenOpen ? 'Ocultar' : 'Mostrar'} ${hiddenChildren || ''} hijo/a(s)" aria-label="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}">${chevron}</button>` : ''
     const revealBar = siblingButton + childButton
     const plusButton = `<button class="card-plus" data-menu-id="${person.id}" style="left:${position.x + CARD.width / 2 - 6}px;top:${position.y + CARD.height - 6}px" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu"></button>`
