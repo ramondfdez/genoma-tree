@@ -245,6 +245,7 @@ func (s *Server) handleFamily(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ChildID   string         `json:"childId"`
 		SiblingID string         `json:"siblingId"`
+		ParentID  string         `json:"parentId"`
 		PersonID  string         `json:"personId"`
 		Parent    map[string]any `json:"parent"`
 		Person    map[string]any `json:"person"`
@@ -260,6 +261,8 @@ func (s *Server) handleFamily(w http.ResponseWriter, r *http.Request) {
 		err = s.updatePerson(tid, req.PersonID, req.Person)
 	case r.Method == http.MethodPost && req.Root != nil:
 		err = s.addRoot(tid, req.Root)
+	case r.Method == http.MethodPost && req.ParentID != "" && req.Person != nil:
+		err = s.addChild(tid, req.ParentID, req.Person)
 	case r.Method == http.MethodPost && req.SiblingID != "" && req.Person != nil:
 		err = s.addSibling(tid, req.SiblingID, req.Person)
 	case r.Method == http.MethodPost && req.ChildID != "" && req.Parent != nil:
@@ -276,7 +279,7 @@ func (s *Server) handleFamily(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status, capitalize(err.Error()))
 		return
 	}
-	s.audit(actor.Username, "arbol."+strings.ToLower(r.Method), fmt.Sprintf("%d: %s", tid, req.ChildID+req.SiblingID+req.PersonID), s.clientIP(r))
+	s.audit(actor.Username, "arbol."+strings.ToLower(r.Method), fmt.Sprintf("%d: %s", tid, req.ChildID+req.SiblingID+req.ParentID+req.PersonID), s.clientIP(r))
 	s.sendTree(w, tid, http.StatusOK)
 }
 

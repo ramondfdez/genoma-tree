@@ -151,6 +151,16 @@ function typedBlob(blob, name) {
       } else if (payload.root) {
         if (tree.personas.length) throw new Error('El árbol ya tiene personas')
         tree.personas.push({ id: '1', ...cleanPerson(payload.root, ['rol']), rol: 'yo' })
+      } else if (payload.parentId && payload.person) {
+        const parent = find(payload.parentId)
+        if (!parent) throw new Error('Persona no encontrada')
+        let family = tree.familias.find((f) => f.padres.includes(parent.id))
+        if (!family) tree.familias.push(family = { padres: [parent.id], hijos: [] })
+        let n = 1
+        while (find(`${parent.id}c${n}`)) n++
+        const id = `${parent.id}c${n}`
+        tree.personas.push({ id, ...cleanPerson(payload.person, ['rol']) })
+        family.hijos.push(id)
       } else if (payload.siblingId && payload.person) {
         const sibling = find(payload.siblingId)
         if (!sibling) throw new Error('Persona no encontrada')

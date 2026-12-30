@@ -274,6 +274,45 @@ func (s *Server) addSibling(tid int64, siblingID string, input map[string]any) e
 	})
 }
 
+func (s *Server) addChild(tid int64, parentID string, input map[string]any) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		if !personExists(tx, tid, parentID) {
+			return errNotFound
+		}
+		families, err := loadFamilies(tx, tid)
+		if err != nil {
+			return err
+		}
+		var family *Family
+		for i := range families {
+			for _, p := range families[i].Padres {
+				if p == parentID {
+					family = &families[i]
+					break
+				}
+			}
+			if family != nil {
+				break
+			}
+		}
+		if family == nil {
+			family = &Family{Padres: []string{parentID}, Hijos: []string{}}
+		}
+		id := ""
+		for n := 1; ; n++ {
+			id = fmt.Sprintf("%sc%d", parentID, n)
+			if !personExists(tx, tid, id) {
+				break
+			}
+		}
+		if err := insertPerson(tx, tid, id, cleanPerson(input, "rol")); err != nil {
+			return err
+		}
+		family.Hijos = append(family.Hijos, id)
+		return saveFamily(tx, tid, family)
+	})
+}
+
 func (s *Server) updatePerson(tid int64, personID string, input map[string]any) error {
 	return s.inTx(func(tx *sql.Tx) error {
 		var raw string
