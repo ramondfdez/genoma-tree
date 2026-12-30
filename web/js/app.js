@@ -226,12 +226,16 @@ function render() {
     const siblingCount = siblingsOf(person.id).length
     const toggleable = siblingCount > 0 && person.id !== rootPerson()?.id && ancestorDistance(person.id) !== null
     const siblingsOpen = state.siblingsOpen.has(person.id)
-    const siblingToggle = toggleable
-      ? `<button class="sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x - CARD.width / 2 + 8}px;top:${position.y + CARD.height + 4}px" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}">${siblingsOpen ? icon('minus') : `${icon('plus')}${siblingCount}`} <span>hnos.</span></button>`
-      : ''
     const certificate = certificateStatus(person)
-    const siblingButton = `<span class="add-sibling" role="button" data-sibling-id="${person.id}" title="Añadir hermano/a de ${fullName(person)}" aria-label="Añadir hermano/a de ${fullName(person)}">${icon('plus')}</span>`
-    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${siblingButton}${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${expandButton}${addButton}`
+    const midY = position.y + CARD.height / 2
+    const leftEdge = position.x - CARD.width / 2
+    const rightEdge = position.x + CARD.width / 2
+    const siblingToggle = toggleable
+      ? `<button class="side-node sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${leftEdge}px;top:${midY}px" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s) de ${fullName(person)}" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}">${siblingsOpen ? icon('minus') : siblingCount}</button>`
+      : ''
+    const rightNeighbor = displayedPeople.some((other) => { const o = positionsMap.get(other.id); return o && o.y === position.y && Math.abs(o.x - position.x - CARD.slot) < 1 })
+    const siblingButton = rightNeighbor ? '' : `<button class="side-node add-sibling" data-sibling-id="${person.id}" style="left:${rightEdge}px;top:${midY}px" title="Añadir hermano/a de ${fullName(person)}" aria-label="Añadir hermano/a de ${fullName(person)}"></button>`
+    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${siblingButton}${expandButton}${addButton}`
   }).join('')
   document.querySelectorAll('.expand-node').forEach((button) => {
     const activate = (event) => {
@@ -544,7 +548,7 @@ $('#viewport').addEventListener('wheel', (event) => {
 }, { passive: false })
 $('#viewport').addEventListener('pointerdown', (event) => {
   autoFit = false
-  if (event.target.closest('.person-card, .sibling-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
+  if (event.target.closest('.person-card, .side-node, .add-parent-node, .canvas-controls, .canvas-legend')) return
   if (event.pointerType === 'touch') {
     event.preventDefault()
     touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
