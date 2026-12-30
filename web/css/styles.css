@@ -329,21 +329,21 @@ body { overflow-x: hidden }
 @media (min-width: 721px) { .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 100px } }
 
 /* Añadir hermano/a (derecha) e hijo/a (abajo): discretos, aparecen al pasar el ratón o seleccionar la tarjeta */
-.card-add { position: absolute; z-index: 4; width: 22px; height: 22px; border: 1.5px dashed #9fc4ad; border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity .15s, background-color .15s, border-color .15s;
+.card-add { position: absolute; z-index: 4; width: 22px; height: 22px; border: 1.5px dashed #9fc4ad; border-radius: 50%; transition: background-color .15s, border-color .15s;
   background: linear-gradient(#5f9577,#5f9577) center/9px 1.6px no-repeat, linear-gradient(#5f9577,#5f9577) center/1.6px 9px no-repeat, #fbfdfb }
 .add-sibling { top: 50%; right: -12px; margin-top: -11px }
-.add-child { bottom: -12px; left: 50%; margin-left: -11px }
-.person-card:hover .card-add, .person-card:focus-visible .card-add, .person-card.is-selected .card-add { opacity: 1; pointer-events: auto }
+.add-child { bottom: -12px; right: 8px }
 .card-add:hover { border-style: solid; border-color: #5f9577; background: linear-gradient(#fff,#fff) center/9px 1.6px no-repeat, linear-gradient(#fff,#fff) center/1.6px 9px no-repeat, #5f9577 }
 /* Mostrar/ocultar hermanos: pastilla discreta en la esquina inferior izquierda */
-.sibling-toggle { position: absolute; z-index: 4; display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 8px 0 6px; border: 1px solid #d3ddd6; border-radius: 10px; color: #6b8576; background: #f3f6f2; font: 600 10px 'DM Mono', monospace; cursor: pointer; transform: translateY(-50%); transition: background-color .15s, color .15s }
-.sibling-toggle i { font-style: normal; font-size: 11px }
-.sibling-toggle:hover, .sibling-toggle.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
+.sibling-toggle, .children-toggle { position: absolute; z-index: 4; display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 8px 0 6px; border: 1px solid #d3ddd6; border-radius: 10px; color: #6b8576; background: #f3f6f2; font: 600 10px 'DM Mono', monospace; cursor: pointer; transform: translateY(-50%); transition: background-color .15s, color .15s }
+.children-toggle { transform: translate(-50%, -50%) }
+.sibling-toggle i, .children-toggle i { font-style: normal; font-size: 11px }
+.sibling-toggle:hover, .sibling-toggle.is-open, .children-toggle:hover, .children-toggle.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
 @media (max-width: 720px), (pointer: coarse) {
   .card-add { width: 30px; height: 30px; border-width: 2px; background-size: 12px 2px, 2px 12px, auto }
   .add-sibling { right: -16px; margin-top: -15px }
-  .add-child { bottom: -16px; margin-left: -15px }
+  .add-child { bottom: -16px; right: 6px }
   .card-add:hover { background-size: 12px 2px, 2px 12px, auto }
-  .sibling-toggle { height: 26px; padding: 0 10px 0 8px; border-radius: 13px; font-size: 12px }
+  .sibling-toggle, .children-toggle { height: 26px; padding: 0 10px 0 8px; border-radius: 13px; font-size: 12px }
 }
-@media print { .card-add, .sibling-toggle { display: none !important } }
+@media print { .card-add, .sibling-toggle, .children-toggle { display: none !important } }

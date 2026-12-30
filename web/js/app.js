@@ -15,7 +15,8 @@ const state = {
   dragStart: null,
   lastSignature: '',
   expanded: new Set(),
-  siblingsOpen: new Set()
+  siblingsOpen: new Set(),
+  childrenOpen: new Set()
 }
 
 const layout = { rows: 40, generationGap: 150 }
@@ -37,13 +38,21 @@ function siblingsOf(id) {
   const family = state.families.find((item) => item.hijos.includes(id))
   return family ? family.hijos.filter((siblingId) => siblingId !== id) : []
 }
-function levelOf(id) {
+function levelOf(id) { return levelWithin(id, new Set()) ?? 0 }
+function levelWithin(id, seen) {
   const distance = ancestorDistance(id)
   if (distance !== null) return distance
-  const down = descendantDistance(id)
-  if (down !== null) return -down
-  return siblingsOf(id).map(ancestorDistance).find((value) => value !== null) ?? 0
+  const sibling = siblingsOf(id).map(ancestorDistance).find((value) => value !== null)
+  if (sibling !== undefined) return sibling
+  seen.add(id)
+  for (const parentId of familyParents(id)) {
+    if (seen.has(parentId)) continue
+    const level = levelWithin(parentId, seen)
+    if (level !== null) return level - 1
+  }
+  return null
 }
+function isAncestorSibling(id) { return siblingsOf(id).some((siblingId) => ancestorDistance(siblingId) !== null) }
 function rootPerson() { return state.people.find((person) => person.rol === 'yo') || state.people[0] }
 function visiblePeople() {
   const visible = new Set()
@@ -58,7 +67,15 @@ function visiblePeople() {
   ;[...visible].forEach((id) => {
     if (root && (id === root.id || state.siblingsOpen.has(id))) siblingsOf(id).forEach((siblingId) => visible.add(siblingId))
   })
-  if (root) state.people.forEach((person) => { if (descendantDistance(person.id) !== null) visible.add(person.id) })
+  const reveal = (id) => {
+    familyChildren(id).forEach((childId) => {
+      if (visible.has(childId)) return
+      visible.add(childId)
+      if (descendantDistance(childId) !== null || state.childrenOpen.has(childId)) reveal(childId)
+    })
+  }
+  if (root) reveal(root.id)
+  ;[...visible].forEach((id) => { if (state.childrenOpen.has(id)) reveal(id) })
   return state.people.filter((person) => visible.has(person.id))
 }
 function descendantDistance(id) {
@@ -98,6 +115,7 @@ function roleForPerson(person) {
   if (distance === null) {
     const level = levelOf(person.id)
     const feminine = person.genero === 'F'
+    if (!isAncestorSibling(person.id)) return level === 0 ? (feminine ? 'prima' : 'primo') : 'familiar'
     if (level === 0) return feminine ? 'hermana' : 'hermano'
     if (level === 1) return feminine ? 'tía' : 'tío'
     return feminine ? 'tía abuela' : 'tío abuelo'
@@ -185,21 +203,15 @@ function positions() {
     return Math.max(...edges) + 0.5 + shift - left
   }
   if (root) place(root.id, 0, 0, 'center')
-  for (let depth = 1; depth <= -minLevel; depth++) {
-    let cursor = -Infinity
-    const row = state.people.filter((person) => levels.get(person.id) === -depth && !raw.has(person.id))
+  for (let level = maxDepth - 1; level >= minLevel; level--) {
+    const row = state.people.filter((person) => levels.get(person.id) === level && !raw.has(person.id))
     const parentX = (id) => { const xs = familyParents(id).map((parentId) => raw.get(parentId)).filter((x) => x !== undefined); return xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : 0 }
+    const taken = [...raw].filter(([id]) => levels.get(id) === level).map(([, x]) => x)
     row.sort((a, b) => parentX(a.id) - parentX(b.id)).forEach((person) => {
-      const x = Math.max(parentX(person.id), cursor + 1)
+      let x = parentX(person.id)
+      while (taken.some((other) => Math.abs(other - x) < 1)) x += 1
+      taken.push(x)
       raw.set(person.id, x)
-      cursor = x
-    })
-    const parents = new Map()
-    row.forEach((person) => { const key = familyParents(person.id).join(','); parents.set(key, [...(parents.get(key) || []), person.id]) })
-    parents.forEach((ids) => {
-      const xs = ids.map((id) => raw.get(id))
-      const want = parentX(ids[0]) - (Math.min(...xs) + Math.max(...xs)) / 2
-      if (want < 0) ids.forEach((id) => raw.set(id, raw.get(id) + want))
     })
   }
   const minX = Math.min(...raw.values(), 0)
@@ -260,7 +272,7 @@ function render() {
       : state.expanded.has(person.id)
         ? `<button class="expand-node collapse-node" data-collapse-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Ocultar padres de ${fullName(person)}" aria-label="Ocultar padres de ${fullName(person)}">${icon('up')}</button>`
         : ''
-    const addButton = !hiddenParents && descendantDistance(person.id) === null && familyParents(person.id).length < 2 ? `<button class="add-parent-node" data-child-id="${person.id}" style="left:${position.x - 10}px;top:${position.y - 32}px" title="Añadir padre o madre de ${fullName(person)}" aria-label="Añadir padre o madre de ${fullName(person)}">${icon('plus')}</button>` : ''
+    const addButton = !hiddenParents && (ancestorDistance(person.id) !== null || isAncestorSibling(person.id)) && familyParents(person.id).length < 2 ? `<button class="add-parent-node" data-child-id="${person.id}" style="left:${position.x - 10}px;top:${position.y - 32}px" title="Añadir padre o madre de ${fullName(person)}" aria-label="Añadir padre o madre de ${fullName(person)}">${icon('plus')}</button>` : ''
     const siblingCount = siblingsOf(person.id).length
     const toggleable = siblingCount > 0 && person.id !== rootPerson()?.id && ancestorDistance(person.id) !== null
     const siblingsOpen = state.siblingsOpen.has(person.id)
@@ -270,10 +282,13 @@ function render() {
       ? `<button class="sibling-toggle ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x - CARD.width / 2 + 6}px;top:${position.y + CARD.height}px" title="${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s) de ${fullName(person)}" aria-label="${siblingsOpen ? 'Ocultar' : 'Mostrar'} hermanos de ${fullName(person)}"><i>↔</i>${siblingsOpen ? '×' : siblingCount}</button>`
       : ''
     const siblingButton = rightNeighbor ? '' : `<span class="card-add add-sibling" role="button" data-sibling-id="${person.id}" title="Añadir hermano/a de ${fullName(person)}" aria-label="Añadir hermano/a de ${fullName(person)}"></span>`
-    const childButton = ancestorDistance(person.id) === 0 || descendantDistance(person.id) !== null
-      ? `<span class="card-add add-child" role="button" data-child-of="${person.id}" title="Añadir hijo/a de ${fullName(person)}" aria-label="Añadir hijo/a de ${fullName(person)}"></span>`
+    const childButton = `<span class="card-add add-child" role="button" data-child-of="${person.id}" title="Añadir hijo/a de ${fullName(person)}" aria-label="Añadir hijo/a de ${fullName(person)}"></span>`
+    const hiddenChildren = familyChildren(person.id).filter((childId) => !displayedPeople.some((candidate) => candidate.id === childId)).length
+    const childrenOpen = state.childrenOpen.has(person.id)
+    const childrenToggle = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
+      ? `<button class="children-toggle ${childrenOpen ? 'is-open' : ''}" data-children-id="${person.id}" style="left:${position.x}px;top:${position.y + CARD.height}px" title="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}" aria-label="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}"><i>↓</i>${childrenOpen ? '×' : hiddenChildren}</button>`
       : ''
-    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${siblingButton}${childButton}${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${expandButton}${addButton}`
+    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${siblingButton}${childButton}${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${siblingToggle}${childrenToggle}${expandButton}${addButton}`
   }).join('')
   document.querySelectorAll('.expand-node').forEach((button) => {
     const activate = (event) => {
@@ -540,6 +555,7 @@ async function saveParent(event) {
     const isSibling = form.dataset.mode === 'sibling'
     const isRoot = form.dataset.mode === 'root'
     const isChild = form.dataset.mode === 'child'
+    if (isChild) state.childrenOpen.add(form.dataset.parentId)
     const payload = isRoot
       ? { root: { ...data, fallecimiento: data.fallecimiento || null } }
       : isEdit
@@ -564,6 +580,8 @@ async function saveParent(event) {
 
 $('#nodes').addEventListener('click', (event) => {
   if (suppressClick) { event.preventDefault(); event.stopPropagation(); return }
+  const kids = event.target.closest('.children-toggle')
+  if (kids) { event.stopPropagation(); const id = kids.dataset.childrenId; if (state.childrenOpen.has(id)) state.childrenOpen.delete(id); else state.childrenOpen.add(id); render(); return }
   const toggle = event.target.closest('.sibling-toggle')
   if (toggle) { event.stopPropagation(); toggleSiblings(toggle.dataset.siblingsId); return }
   const siblingButton = event.target.closest('.add-sibling')
@@ -608,7 +626,7 @@ $('#viewport').addEventListener('wheel', (event) => {
 }, { passive: false })
 $('#viewport').addEventListener('pointerdown', (event) => {
   autoFit = false
-  if (event.target.closest('.person-card, .sibling-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
+  if (event.target.closest('.person-card, .sibling-toggle, .children-toggle, .add-parent-node, .canvas-controls, .canvas-legend')) return
   if (event.pointerType === 'touch') {
     event.preventDefault()
     touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -690,6 +708,19 @@ function revealPerson(id) {
   else {
     const anchor = siblingsOf(id).find((siblingId) => seen.has(siblingId))
     if (anchor) { open(anchor); state.siblingsOpen.add(anchor) }
+    else {
+      const via = new Map([[id, null]])
+      const up = [id]
+      while (up.length) {
+        const current = up.shift()
+        if (seen.has(current)) {
+          open(current)
+          for (let node = current; node && node !== id; node = via.get(node)) state.childrenOpen.add(node)
+          break
+        }
+        familyParents(current).forEach((parentId) => { if (!via.has(parentId)) { via.set(parentId, current); up.push(parentId) } })
+      }
+    }
   }
 }
 function openSearch() {
