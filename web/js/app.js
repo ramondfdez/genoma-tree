@@ -19,8 +19,10 @@ const state = {
   childrenOpen: new Set()
 }
 
-const layout = { rows: 40, generationGap: 150 }
+const layout = { rows: 40, generationGap: 190 }
 const $ = (selector) => document.querySelector(selector)
+const ACTION_ICONS = { up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', plus: 'M12 5v14M5 12h14' }
+const actionIcon = (path, width = 2.3) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const icon = (name) => ({ plus: '+', minus: '−', target: '⌖', close: '×', arrow: '→', download: '↓', up: '⌃', down: '⌄' }[name] || '')
 
 $('#app').innerHTML = `
@@ -164,7 +166,7 @@ function relationLink(id) {
   return person ? `<button class="relation-link" data-id="${id}">${fullName(person)} <span>${icon('arrow')}</span></button>` : ''
 }
 
-const CARD = { width: 112, height: 112, slot: 128 }
+const CARD = { width: 112, height: 140, slot: 128, footer: 34 }
 
 function positions() {
   const levels = new Map(visiblePeople().map((person) => [person.id, levelOf(person.id)]))
@@ -267,11 +269,6 @@ function render() {
   $('#nodes').innerHTML = displayedPeople.map((person) => {
     const position = positionsMap.get(person.id)
     const hiddenParents = familyParents(person.id).some((parentId) => !displayedPeople.some((candidate) => candidate.id === parentId))
-    const expandButton = hiddenParents
-      ? `<button class="expand-node" data-expand-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Mostrar padres de ${fullName(person)}" aria-label="Mostrar padres de ${fullName(person)}">${icon('up')}</button>`
-      : state.expanded.has(person.id)
-        ? `<button class="expand-node collapse-node" data-collapse-id="${person.id}" style="left:${position.x - 9}px;top:${position.y - 9}px" title="Ocultar padres de ${fullName(person)}" aria-label="Ocultar padres de ${fullName(person)}">${icon('up')}</button>`
-        : ''
     const siblingCount = siblingsOf(person.id).length
     const toggleable = siblingCount > 0 && person.id !== rootPerson()?.id && ancestorDistance(person.id) !== null
     const siblingsOpen = state.siblingsOpen.has(person.id)
@@ -279,20 +276,21 @@ function render() {
     const hiddenChildren = familyChildren(person.id).filter((childId) => !displayedPeople.some((candidate) => candidate.id === childId)).length
     const childrenOpen = state.childrenOpen.has(person.id)
     const showChildren = (hiddenChildren > 0 || (childrenOpen && familyChildren(person.id).length)) && descendantDistance(person.id) === null && person.id !== rootPerson()?.id
-    const chevron = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>'
-    const sideLabel = siblingsOpen ? 'Ocultar' : 'Mostrar'
-    const ownSiblings = siblingsOf(person.id)
-    const blocked = (dir) => displayedPeople.some((other) => { const o = positionsMap.get(other.id); return other.id !== person.id && !ownSiblings.includes(other.id) && o && Math.abs(o.y - position.y) < 1 && (o.x - position.x) * dir > 0 && (o.x - position.x) * dir < CARD.width + 60 })
-    let sideDir = person.genero === 'F' ? 1 : -1
-    if (blocked(sideDir) && !blocked(-sideDir)) sideDir = -sideDir
-    const sideShift = blocked(sideDir) ? -sideDir * 22 : 0
-    const siblingButton = toggleable ? `<button class="reveal-node reveal-side ${sideDir < 0 ? 'on-left' : ''} ${siblingsOpen ? 'is-open' : ''}" data-siblings-id="${person.id}" style="left:${position.x + sideDir * CARD.width / 2}px;top:${position.y + CARD.height / 2 + sideShift}px" title="${sideLabel} ${siblingCount} hermano/a(s)" aria-label="${sideLabel} hermanos de ${fullName(person)}">${chevron}</button>` : ''
-    const childButton = showChildren ? `<button class="reveal-node reveal-down ${childrenOpen ? 'is-open' : ''}" data-children-id="${person.id}" style="left:${position.x}px;top:${position.y + CARD.height + 8}px" title="${childrenOpen ? 'Ocultar' : 'Mostrar'} ${hiddenChildren || ''} hijo/a(s)" aria-label="${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos de ${fullName(person)}">${chevron}</button>` : ''
-    const revealBar = siblingButton + childButton
-    const plusButton = `<button class="card-plus" data-menu-id="${person.id}" style="left:${position.x + CARD.width / 2 + 7}px;top:${position.y + CARD.height + 7}px" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu"></button>`
-    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${revealBar}${plusButton}${expandButton}`
+    const sideDir = person.genero === 'F' ? 1 : -1
+    const sibDir = siblingsOpen ? -sideDir : sideDir
+    const actions = []
+    const actionButton = (attrs, label, path, count, open) => `<button class="act ${open ? 'is-open' : ''}" ${attrs} title="${label}" aria-label="${label} · ${fullName(person)}">${actionIcon(path)}${count ? `<i>${count}</i>` : ''}</button>`
+    if (hiddenParents) actions.push(actionButton(`data-expand-id="${person.id}"`, 'Mostrar padres', ACTION_ICONS.up))
+    else if (state.expanded.has(person.id)) actions.push(actionButton(`data-collapse-id="${person.id}"`, 'Ocultar padres', ACTION_ICONS.up, 0, true))
+    const siblingAction = toggleable ? actionButton(`data-siblings-id="${person.id}"`, `${siblingsOpen ? 'Ocultar' : 'Mostrar'} ${siblingCount} hermano/a(s)`, sibDir < 0 ? ACTION_ICONS.left : ACTION_ICONS.right, siblingsOpen ? 0 : siblingCount, siblingsOpen) : ''
+    if (sideDir < 0) actions.push(siblingAction)
+    if (showChildren) actions.push(actionButton(`data-children-id="${person.id}"`, `${childrenOpen ? 'Ocultar' : 'Mostrar'} hijos`, childrenOpen ? ACTION_ICONS.up : ACTION_ICONS.down, childrenOpen ? 0 : hiddenChildren, childrenOpen))
+    if (sideDir > 0) actions.push(siblingAction)
+    actions.push(`<button class="act act-plus" data-menu-id="${person.id}" title="Añadir familiar" aria-label="Añadir familiar a ${fullName(person)}" aria-haspopup="menu">${actionIcon(ACTION_ICONS.plus, 2.6)}</button>`)
+    const actionBar = `<div class="card-actions g-${(person.genero || 'O').toLowerCase()}" style="left:${position.x - CARD.width / 2 + 1}px;top:${position.y + CARD.height - CARD.footer - 1}px">${actions.join('')}</div>`
+    return `<button class="person-card ${person.fallecimiento ? 'is-deceased' : ''} ${person.id === state.selectedId ? 'is-selected' : ''}" data-id="${person.id}" style="left:${position.x - CARD.width / 2}px;top:${position.y}px">${avatar(person)}<div class="card-copy"><strong><b>${person.nombre}</b><span>${person.apellidos}</span></strong></div><span class="certificate-status ${certificate.className}" title="${certificate.label}" aria-label="${certificate.label}">${certificate.icon}</span><span class="role-badge">${roleForPerson(person)}</span></button>${actionBar}`
   }).join('')
-  document.querySelectorAll('.expand-node').forEach((button) => {
+  document.querySelectorAll('.act[data-expand-id], .act[data-collapse-id]').forEach((button) => {
     const activate = (event) => {
       event.preventDefault()
       event.stopPropagation()
@@ -587,7 +585,7 @@ $('#nodes').addEventListener('click', (event) => {
   if (kids) { event.stopPropagation(); const id = kids.dataset.childrenId; if (state.childrenOpen.has(id)) state.childrenOpen.delete(id); else state.childrenOpen.add(id); render(); return }
   const toggle = event.target.closest('[data-siblings-id]')
   if (toggle) { event.stopPropagation(); toggleSiblings(toggle.dataset.siblingsId); return }
-  const plus = event.target.closest('.card-plus')
+  const plus = event.target.closest('.act-plus')
   if (plus) { event.stopPropagation(); const box = plus.getBoundingClientRect(); openMenu(plus.dataset.menuId, box.left - 150, box.bottom + 6); return }
   const card = event.target.closest('.person-card')
   if (card) selectPerson(card.dataset.id)
@@ -625,7 +623,7 @@ $('#viewport').addEventListener('wheel', (event) => {
 }, { passive: false })
 $('#viewport').addEventListener('pointerdown', (event) => {
   autoFit = false
-  if (event.target.closest('.person-card, .reveal-node, .card-plus, .canvas-controls, .canvas-legend')) return
+  if (event.target.closest('.person-card, .card-actions, .canvas-controls, .canvas-legend')) return
   if (event.pointerType === 'touch') {
     event.preventDefault()
     touchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -858,7 +856,7 @@ async function exportTreeImage() {
   const height = Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) - minY + margin + 36
   const clone = canvas.cloneNode(true)
   clone.removeAttribute('id')
-  clone.querySelectorAll('.expand-node, .reveal-node, .card-plus').forEach((el) => el.remove())
+  clone.querySelectorAll('.card-actions').forEach((el) => el.remove())
   clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'))
   Object.assign(clone.style, { position: 'absolute', left: `${-minX}px`, top: `${-minY}px`, transform: 'none', transition: 'none', width: `${canvas.offsetWidth}px` })
   const css = await (await fetch(document.querySelector('link[rel=stylesheet][href*="styles.css"]').href)).text()

@@ -328,25 +328,21 @@ body { overflow-x: hidden }
 }
 @media (min-width: 721px) { .demo-banner:not([hidden]) ~ .tree-panel .canvas-controls { bottom: 100px } }
 
-/* Un único botón «+» por tarjeta (abre el menú de acciones) y una barra discreta para mostrar hermanos/hijos ocultos */
-.card-plus { position: absolute; z-index: 4; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 9px; background: linear-gradient(#fff,#fff) center/12px 2.5px no-repeat, linear-gradient(#fff,#fff) center/2.5px 12px no-repeat, linear-gradient(145deg,#e39a86,#cf7a64); box-shadow: 0 3px 8px rgba(207,122,100,.45); cursor: pointer; transform: translate(-50%, -50%); transition: transform .15s, box-shadow .15s }
-.card-plus:hover { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 4px 12px rgba(207,122,100,.6) }
-.card-reveal { position: absolute; z-index: 4; display: flex; gap: 4px; transform: translateY(-50%) }
-.sibling-toggle, .children-toggle { display: flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px 0 6px; border: 1px solid #d3ddd6; border-radius: 11px; color: #5f7d6c; background: #f3f6f2; font: 600 10px 'DM Mono', monospace; cursor: pointer; transition: background-color .15s, color .15s }
-.sibling-toggle i, .children-toggle i { font-style: normal; font-size: 11px }
-.sibling-toggle:hover, .sibling-toggle.is-open, .children-toggle:hover, .children-toggle.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
-@media (max-width: 720px), (pointer: coarse) {
-  .card-plus { width: 36px; height: 36px; border-radius: 11px; background-size: 16px 3px, 3px 16px, auto }
-  .sibling-toggle, .children-toggle { height: 28px; padding: 0 11px 0 9px; border-radius: 14px; font-size: 12px }
-}
+/* Tarjeta integrada: los controles viven en una barra inferior dentro de la propia tarjeta */
+.person-card { height: 140px; padding: 26px 6px 42px; gap: 6px }
+.person-card .avatar { width: 40px; height: 40px; border-radius: 11px }
+.card-actions { position: absolute; z-index: 4; display: flex; width: 110px; height: 34px; overflow: hidden; border-top: 1px solid #e6ebe6; border-radius: 0 0 7px 7px; background: rgba(247,249,246,.96); --accent: #5f9577; --tint: #eaf3ee }
+.card-actions.g-m { --accent: #4a74c4; --tint: #eaf0fb }
+.card-actions.g-f { --accent: #c46f68; --tint: #fbecea }
+.act { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 100%; padding: 0; border: 0; border-left: 1px solid #e6ebe6; color: #6f8277; background: transparent; font: 600 9px 'DM Mono', monospace; cursor: pointer; transition: background-color .15s, color .15s }
+.act:first-child { border-left: 0 }
+.act i { font-style: normal }
+.tree-canvas .act svg { position: static; flex: none; inset: auto; width: 16px; height: 16px; overflow: visible }
+.act:hover, .act:focus-visible { color: var(--navy); background: rgba(38,60,74,.07); outline: none }
+.act.is-open { color: var(--navy); background: rgba(38,60,74,.1) }
+.act-plus { flex-grow: 1.2; color: var(--accent); background: var(--tint) }
+.act-plus:hover, .act-plus:focus-visible { color: #fff; background: var(--accent) }
+@media (max-width: 720px), (pointer: coarse) { .tree-canvas .act svg { width: 18px; height: 18px } }
+@media print { .card-actions { display: none !important } }
 .person-menu b { display: inline-block; width: 18px; color: #57916d; font-size: 16px; font-weight: 600; text-align: center }
 .person-menu hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line) }
-@media print { .card-plus, .reveal-node { display: none !important } }
-.reveal-node { position: absolute; z-index: 4; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid #cfd8d1; border-radius: 50%; color: #6f8277; background: #fff; cursor: pointer; transform: translate(-50%, -50%) rotate(90deg); transition: background-color .15s, color .15s }
-.reveal-node.reveal-down { transform: translate(-50%, -50%) rotate(180deg) }
-.reveal-node.reveal-side.is-open { transform: translate(-50%, -50%) rotate(-90deg) }
-.reveal-node.on-left { transform: translate(-50%, -50%) rotate(-90deg) }
-.reveal-node.on-left.is-open { transform: translate(-50%, -50%) rotate(90deg) }
-.reveal-node.reveal-down.is-open { transform: translate(-50%, -50%) }
-.reveal-node:hover, .reveal-node.is-open { color: #fff; background: #6b8f7a; border-color: #6b8f7a }
-@media (max-width: 720px), (pointer: coarse) { .reveal-node { width: 34px; height: 34px } .reveal-node svg { width: 20px; height: 20px } }
